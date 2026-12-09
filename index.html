@@ -166,6 +166,9 @@ nav a.on{color:var(--blue)}
 .cmpt td:first-child{text-align:left;color:var(--mut);font-size:14px}
 .cmpt td.best{color:var(--or2);font-weight:700}
 .lw{cursor:default}
+.banner{position:sticky;top:0;z-index:30;background:var(--or);color:#1a0a00;padding:10px 16px;font-weight:600;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}
+.banner button{min-height:36px;padding:0 12px;font-size:14px;background:#1a0a00;color:#fff}
+.chlog h4{margin:12px 0 2px;font:700 16px Barlow}.chlog h4 span{color:var(--mut);font-weight:500;font-size:13px;margin-left:6px}.chlog ul{margin:2px 0;padding-left:20px}
 .fdtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .dnav{display:flex;gap:6px;flex-shrink:0}.dnav button{min-width:44px;font-size:20px}
 .wk7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0 2px}
@@ -203,6 +206,7 @@ nav a.on{color:var(--blue)}
  <div class="wrap sync" id="sync">Saved on this device</div>
 </header>
 
+<div id="banner" class="banner hide" role="status"></div>
 <main class="wrap">
  <!-- TODAY -->
  <section class="view" id="v-today">
@@ -540,6 +544,14 @@ nav a.on{color:var(--blue)}
     <h3 style="margin-top:14px">Add to your home screen</h3>
     <ul class="tip"><li><b>iPhone:</b> in Safari, tap Share, then Add to Home Screen.</li><li><b>Android:</b> in Chrome, tap the ⋮ menu, then Add to Home screen or Install app.</li></ul>
    </div>
+   <div class="card">
+    <h3>About this app</h3>
+    <p style="margin:4px 0 0">Version <b id="appver"></b></p>
+    <div class="form"><button id="updchk">Check for updates</button><span class="note" id="updmsg"></span></div>
+    <p class="note">Updating never touches your data: it stays on this phone and in your helper.</p>
+    <h3 style="margin-top:14px">What's new</h3>
+    <div class="chlog tip" id="chlog"></div>
+   </div>
   </div>
  </section>
 </main>
@@ -554,8 +566,14 @@ nav a.on{color:var(--blue)}
 </nav>
 <div class="pop" id="pop"></div>
 
-<script src="menus.js?v=3"></script>
-<script src="recipes.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script>
+window.forceUpdate=async function(){try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(function(x){return x.unregister()}))}if(window.caches){const k=await caches.keys();await Promise.all(k.map(function(x){return caches.delete(x)}))}}catch(e){}location.replace(location.pathname+'?u='+Date.now()+location.hash)};
+window.showBanner=function(h){var b=document.getElementById('banner');if(b){b.innerHTML=h;b.classList.remove('hide')}};
+window.addEventListener('error',function(e){showBanner('Something went wrong: '+String(e.message||'unknown error').replace(/[<&]/g,'')+(e.filename?' ('+e.filename.split('/').pop().split('?')[0]+', line '+e.lineno+')':'')+'. <button type="button" onclick="forceUpdate()">Reload the app</button>')});
+</script>
+<script src="version.js?v=1.2.1"></script>
+<script src="menus.js?v=1.2.1"></script>
+<script src="recipes.js?v=1.2.1"></script>
+<script src="app.js?v=1.2.1"></script>
 </body>
 </html>

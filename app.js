@@ -449,7 +449,15 @@ function renderMenus(){const M=window.MENUS||[],chains=[...new Set(M.map(x=>x[0]
 
 /* ---------- settings, backup, birthday ---------- */
 const BDAY=()=>cfg.bday||'2027-04-26';
-function renderSettings(){$('cfgurl').value=cfg.url||'';$('cfgtok').value=cfg.token||'';$('cfgbday').value=BDAY()}
+function renderSettings(){$('cfgurl').value=cfg.url||'';$('cfgtok').value=cfg.token||'';$('cfgbday').value=BDAY();
+ $('appver').textContent=window.APP_VERSION||'?';
+ $('chlog').innerHTML=(window.CHANGELOG||[]).map(v=>'<h4>'+esc(v[0])+'<span>'+esc(v[1])+'</span></h4><ul>'+v[2].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>').join('')}
+async function latestVersion(){const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});return (await r.json()).version}
+function checkVersion(){latestVersion().then(v=>{if(v&&v!==window.APP_VERSION)showBanner('Version '+esc(v)+' is ready. <button type="button" onclick="forceUpdate()">Update now</button>')}).catch(()=>{})}
+document.addEventListener('click',async e=>{if(e.target.id!=='updchk')return;$('updmsg').textContent='Checking…';
+ try{const v=await latestVersion();if(v&&v!==window.APP_VERSION){$('updmsg').textContent='Updating to '+v+'…';forceUpdate()}
+  else $('updmsg').innerHTML='You\'re up to date. <button type="button" class="ghost sm" onclick="forceUpdate()">Reload anyway</button>'}
+ catch(err){$('updmsg').textContent='Couldn\'t check: are you online?'}});
 async function testSync(){cfg.url=$('cfgurl').value.trim();cfg.token=$('cfgtok').value.trim();cfg.bday=$('cfgbday').value||BDAY();wr(CFG,cfg);render();
  if(!syncOn()){$('cfgmsg').textContent='Saved. Add the helper address and token to turn on sync and estimates.';return}
  $('cfgmsg').textContent='Checking…';try{await api('/ping');$('cfgmsg').textContent='Connected. Sync and Claude estimates are on.';pull()}catch(e){$('cfgmsg').textContent=e.status===401?'The helper answered, but the token is wrong.':'Could not reach the helper. Check the address.'}}
@@ -654,7 +662,8 @@ function show(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.sli
  requestAnimationFrame(()=>{drawMtn();drawW()})}
 window.addEventListener('hashchange',show);
 render();renderMenus();show();pull();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull();else flush()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();checkVersion()}else flush()});
+checkVersion();
 setInterval(()=>{if(document.visibilityState==='visible')pull()},120000);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
