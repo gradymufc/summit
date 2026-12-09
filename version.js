@@ -4,10 +4,11 @@
 window.APP_VERSION = '1.2.2';
 window.CHANGELOG = [
  ['1.2.2', '9 Dec 2026', [
-  'New Denver Broncos colours: navy and orange, home screen icon too',
+  'Orange Crush: Denver Broncos orange and navy, home screen icon too',
   'Quests tuck away once ticked, with a Show done button to see or undo them',
   'Fold away any card: tap its title. The app remembers what you folded',
   'Trophies fold away and show how many you have',
+  'Link a new device with a 6-digit code: no more copying the token',
   'Clearer waist measuring steps, and the waist target takes you straight to them'
  ]],
  ['1.2.1', '9 Dec 2026', [

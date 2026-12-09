@@ -164,18 +164,18 @@ function drawMtn(){const s=$('mtn'),W=s.clientWidth,H=s.clientHeight;if(!W)retur
  let path='',walked='';for(let i=0;i<=40;i++){let [x,y]=tp(i/40);path+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);[x,y]=tp(f*i/40);walked+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}
  const narrow=W<520;
  const flags=MILES.map((m,i)=>{const mf=Math.max(0,(S0-m.lb)/span),[x,y]=tp(mf),got=curLb()<=m.lb,last=i===MILES.length-1,show=!narrow||i%2===1||last;
-  return '<line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y-24)+'" stroke="var(--ink)" stroke-width="2"/><path d="M'+x+' '+(y-24)+'l14 5-14 5z" fill="'+(got?'var(--or)':'#fff')+'" stroke="var(--ink)" stroke-width="1.2"/>'+
+  return '<line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y-24)+'" stroke="var(--ink)" stroke-width="2"/><path d="M'+x+' '+(y-24)+'l14 5-14 5z" fill="'+(got?'var(--blue)':'#fff')+'" stroke="var(--ink)" stroke-width="1.2"/>'+
   (show?'<text x="'+(x+(last?-6:0))+'" y="'+(y-30)+'" text-anchor="'+(last?'end':'middle')+'" fill="var(--ink)" stroke="var(--soft)" stroke-width="4" font-weight="700">'+m.n+'</text>':'')}).join('');
  const [cx,cy]=tp(f);
- s.innerHTML=NS(W,H,'<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--blue)"/><stop offset="1" stop-color="var(--soft)"/></linearGradient><linearGradient id="rock" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--deep)"/><stop offset="1" stop-color="var(--blue)"/></linearGradient></defs>'+
-  '<rect width="'+W+'" height="'+H+'" fill="url(#sky)"/><circle cx="'+(W*.2)+'" cy="'+(H*.2)+'" r="'+(H*.09)+'" fill="var(--or)" opacity=".9"/>'+
+ s.innerHTML=NS(W,H,'<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--blue)"/><stop offset="1" stop-color="var(--soft)"/></linearGradient><linearGradient id="rock" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--deep)"/><stop offset="1" stop-color="var(--rock)"/></linearGradient></defs>'+
+  '<rect width="'+W+'" height="'+H+'" fill="url(#sky)"/><circle cx="'+(W*.2)+'" cy="'+(H*.2)+'" r="'+(H*.09)+'" fill="#fff" opacity=".85"/>'+
   '<polygon points="0,'+H+' '+pts([[0,.55],[.2,.4],[.4,.5],[.65,.28],[.85,.4],[1,.3]])+' '+W+','+H+'" fill="#fff" opacity=".18"/>'+
   '<polygon points="0,'+H+' '+pts(R)+' '+W+','+H+'" fill="url(#rock)"/>'+
   '<polygon points="'+pts([[.8,.12],[.9,.3],[1,.4],[1,1],[.8,1]])+'" fill="#000" opacity=".18"/>'+
   '<polygon points="'+pts([[.74,.21],[.8,.12],[.86,.21],[.82,.19],[.79,.23]])+'" fill="#fff" opacity=".9"/>'+
   '<path d="'+path+'" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round" opacity=".8"/>'+
-  '<path d="'+walked+'" fill="none" stroke="var(--or)" stroke-width="5" stroke-linecap="round"/>'+flags+
-  '<circle cx="'+cx+'" cy="'+cy+'" r="11" fill="var(--or)" stroke="#fff" stroke-width="3"/>'+
+  '<path d="'+walked+'" fill="none" stroke="var(--blue)" stroke-width="5" stroke-linecap="round"/>'+flags+
+  '<circle cx="'+cx+'" cy="'+cy+'" r="11" fill="var(--blue)" stroke="#fff" stroke-width="3"/>'+
   '<text x="'+Math.max(10,Math.min(W-150,cx+16))+'" y="'+Math.min(H-34,cy+26)+'" fill="#fff" stroke="var(--deep)" stroke-width="4" font-weight="700" font-size="16">You · '+st(curLb())+'</text>'+
   '<text x="'+(W-12)+'" y="'+(H-12)+'" text-anchor="end" fill="#fff" stroke="var(--deep)" stroke-width="4" font-weight="600">'+(curLb()>GOAL?Math.round((curLb()-GOAL)*2)/2+' lb to the summit':'Summit reached!')+'</text>')}
 function weekAvgs(){const w=weights(),g={};w.forEach(x=>{const k=ymd(weekStart(parse(x.date)));(g[k]=g[k]||[]).push(x.lb)});return Object.keys(g).sort().map(k=>({date:k,lb:g[k].reduce((a,b)=>a+b,0)/g[k].length}))}
@@ -453,7 +453,7 @@ function renderMenus(){const M=window.MENUS||[],chains=[...new Set(M.map(x=>x[0]
 
 /* ---------- settings, backup, birthday ---------- */
 const BDAY=()=>cfg.bday||'2027-04-26';
-function renderSettings(){$('cfgurl').value=cfg.url||'';$('cfgtok').value=cfg.token||'';$('cfgbday').value=BDAY();
+function renderSettings(){$('linknew').classList.toggle('hide',syncOn());$('linkold').classList.toggle('hide',!syncOn());$('cfgurl').value=cfg.url||'';$('cfgtok').value=cfg.token||'';$('cfgbday').value=BDAY();
  $('appver').textContent=window.APP_VERSION||'?';
  $('chlog').innerHTML=(window.CHANGELOG||[]).map(v=>'<h4>'+esc(v[0])+'<span>'+esc(v[1])+'</span></h4><ul>'+v[2].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>').join('')}
 async function latestVersion(){const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});return (await r.json()).version}
@@ -462,6 +462,27 @@ document.addEventListener('click',async e=>{if(e.target.id!=='updchk')return;$('
  try{const v=await latestVersion();if(v&&v!==window.APP_VERSION){$('updmsg').textContent='Updating to '+v+'…';forceUpdate()}
   else $('updmsg').innerHTML='You\'re up to date. <button type="button" class="ghost sm" onclick="forceUpdate()">Reload anyway</button>'}
  catch(err){$('updmsg').textContent='Couldn\'t check: are you online?'}});
+/* ---------- link another device with a 6-digit code ---------- */
+const HELPER_DEFAULT='https://summit-helper.languagecheatsheets.workers.dev';
+let pairTimer=null;
+async function showPairCode(){if(!syncOn())return;$('pairgo').disabled=true;$('paircode').innerHTML='<p class="note">Making a code…</p>';
+ try{const v=await api('/pair',{method:'POST'}),c=String(v.code);clearInterval(pairTimer);
+  const tick=()=>{const s=Math.max(0,Math.round((v.expires-Date.now())/1000));
+   if(!s){clearInterval(pairTimer);$('paircode').innerHTML='<p class="note">That code has run out. Make a new one when you\'re ready.</p>';$('pairgo').disabled=false;return}
+   $('paircode').innerHTML='<div class="pcode" aria-label="Linking code '+c.split('').join(' ')+'">'+c.slice(0,3)+' '+c.slice(3)+'</div><p class="note">Works once · '+Math.floor(s/60)+':'+pad(s%60)+' left</p>'};
+  tick();pairTimer=setInterval(tick,1000)}
+ catch(e){$('paircode').innerHTML='<p class="note">'+esc(e.message||'Could not make a code. Are you online?')+'</p>'}
+ finally{setTimeout(()=>{$('pairgo').disabled=false},1500)}}
+async function claimCode(){const code=$('claimin').value.replace(/\D/g,'');
+ if(code.length!==6){$('claimmsg').textContent='Type all 6 digits.';return}
+ $('claimgo').disabled=true;$('claimmsg').textContent='Linking…';const url=(cfg.url||HELPER_DEFAULT).replace(/\/+$/,'');
+ try{const r=await fetch(url+'/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.token)throw new Error(j.error||'That code didn\'t work.');
+  cfg.url=url;cfg.token=j.token;wr(CFG,cfg);$('claimin').value='';renderSettings();$('cfgmsg').textContent='Linked. Sync and Claude estimates are on.';pop('Device linked');pull()}
+ catch(e){$('claimmsg').textContent=e.message||'Could not reach the helper. Are you online?'}
+ finally{$('claimgo').disabled=false}}
+document.addEventListener('click',e=>{if(e.target.id==='pairgo')showPairCode()});
+$('claimform').addEventListener('submit',e=>{e.preventDefault();claimCode()});
 async function testSync(){cfg.url=$('cfgurl').value.trim();cfg.token=$('cfgtok').value.trim();cfg.bday=$('cfgbday').value||BDAY();wr(CFG,cfg);render();
  if(!syncOn()){$('cfgmsg').textContent='Saved. Add the helper address and token to turn on sync and estimates.';return}
  $('cfgmsg').textContent='Checking…';try{await api('/ping');$('cfgmsg').textContent='Connected. Sync and Claude estimates are on.';pull()}catch(e){$('cfgmsg').textContent=e.status===401?'The helper answered, but the token is wrong.':'Could not reach the helper. Check the address.'}}
