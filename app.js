@@ -115,8 +115,8 @@ const qList=()=>(E['c-quests']&&E['c-quests'].list)||ORDER.map(id=>({id,d:DEF[id
 const qTitle=(q,g)=>q.t||(DEF[q.id]?DEF[q.id].t(g):'Quest');
 const qSub=(q,g)=>q.t&&!DEF[q.id]?'':(DEF[q.id]?DEF[q.id].s(g):'');
 const qXp=id=>(DEF[id]&&DEF[id].xp)||10;
-const NOTQ=['kfc1','kfc2','cmppick','warm'];
-const XPX={kfc1:0,kfc2:15,abs:15,cmppick:10};
+const NOTQ=['kfc1','kfc2','cmppick','warm','bk1','bk2','bk3','bk4'];
+const XPX={kfc1:0,kfc2:15,abs:15,cmppick:10,bk1:2,bk2:2,bk3:2,bk4:2};
 function toggle(id){const d=ymd(qDate()),doc={...dayDoc(d)},t=(doc.t||[]).slice(),i=t.indexOf(id);
  if(i>=0)t.splice(i,1);else{t.push(id);pop('+'+qXp(id)+' XP')}
  doc.t=t;save('d-'+d,doc)}
@@ -321,7 +321,7 @@ function renderFast(){const fs=E['c-fast']&&E['c-fast'].start,h=fs?(Date.now()-f
 function render(){recordWins();const X=xp(),L=Math.floor(X/300);
  $('lvname').textContent=(L+1)+' · '+LVNAMES[Math.min(L,LVNAMES.length-1)];
  $('lvbar').style.width=(X%300)/3+'%';$('lvxp').textContent=X+' XP · '+(300-X%300)+' to next level';
- renderToday();renderFood();renderWeight();renderRun();renderAbs();renderFast();renderBday();renderLittle();renderCmp();renderRecipes();applyFold();drawMtn();drawW()}
+ renderToday();renderFood();renderWeight();renderRun();renderAbs();renderFast();renderBday();renderLittle();renderCmp();renderRecipes();renderBack();applyFold();drawMtn();drawW()}
 setInterval(()=>{if(E['c-fast']){renderFast();renderToday()}},30000);
 
 /* ---------- events ---------- */
@@ -478,7 +478,7 @@ async function claimCode(){const code=$('claimin').value.replace(/\D/g,'');
  $('claimgo').disabled=true;$('claimmsg').textContent='Linking…';const url=(cfg.url||HELPER_DEFAULT).replace(/\/+$/,'');
  try{const r=await fetch(url+'/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});const j=await r.json().catch(()=>({}));
   if(!r.ok||!j.token)throw new Error(j.error||'That code didn\'t work.');
-  cfg.url=url;cfg.token=j.token;wr(CFG,cfg);$('claimin').value='';renderSettings();$('cfgmsg').textContent='Linked. Sync and Claude estimates are on.';pop('Device linked');pull()}
+  cfg.url=url;cfg.token=j.token;cfg.synced=false;wr(CFG,cfg);$('claimin').value='';renderSettings();$('cfgmsg').textContent='Linked. Sync and Claude estimates are on.';pop('Device linked');pull()}
  catch(e){$('claimmsg').textContent=e.message||'Could not reach the helper. Are you online?'}
  finally{$('claimgo').disabled=false}}
 document.addEventListener('click',e=>{if(e.target.id==='pairgo')showPairCode()});
@@ -518,28 +518,42 @@ $('bkup').addEventListener('change',e=>{if(e.target.files[0])restore(e.target.fi
 /* ---------- meal comparer ---------- */
 const CMPK='summit12-cmp';
 const PRESETS=[
- ['KFC night',[['KFC Zinger Tower burger','KFC Fries, large','Regular cola 500 ml'],['KFC Zinger burger','KFC Fries, regular','Zero-sugar drink'],['KFC Mini fillets ×3','KFC Corn cob','Zero-sugar drink']]],
- ['Sunday pizza',[['Pizza: whole'],['Pizza: half','Bag of salad'],['Pizza: half','My Protein meal']]],
- ['Curry night',[['Chicken korma','Pilau rice','Peshwari naan'],['Chicken jalfrezi','Boiled rice'],['Chicken tikka (starter)','Chicken madras']]],
- ['Late snack',[['Cinnamon bun'],['Kind PB bar'],['Greek yoghurt pot']]],
- ['Chippy tea',[['Cod & chips, large','Curry sauce'],['Cod & chips, regular','Mushy peas'],[]]],
- ['Football day',[['Burger','Chips','Pint of lager'],['Burger','Zero-sugar drink'],['Pie','Zero-sugar drink']]]
+ ['Friday takeaway',['Chinese','Indian','Chippy'],[['Sweet & sour chicken (battered)','Egg fried rice','Prawn crackers, bag'],['Chicken tikka masala','Pilau rice','Plain naan'],['Cod & chips, regular','Mushy peas']]],
+ ['Burger run',["McDonald's",'Burger King','KFC'],[["McDonald's Big Mac","McDonald's Fries, medium",'Regular cola 500 ml'],['Burger King Whopper','Burger King Fries, medium','Regular cola 500 ml'],['KFC Zinger burger','KFC Fries, regular','Regular cola 500 ml']]],
+ ['Chicken night',['KFC',"Nando's",'Fakeaway'],[['KFC Original Recipe chicken piece (average)','KFC Original Recipe chicken piece (average)','KFC Fries, regular','KFC Coleslaw, regular'],["Nando's Half chicken","Nando's Peri chips, regular"],['Fakeaway: Peri-peri chicken with spicy rice and corn']]],
+ ['Pizza night',["Domino's",'Chicago Town','Fakeaway'],[["Domino's Medium pepperoni, whole"],['Chicago Town stuffed crust, whole'],['Fakeaway: Sunday wrap pizzas (two of them)']]],
+ ['Curry night',['Korma','Jalfrezi','Fakeaway'],[['Chicken korma','Pilau rice','Peshwari naan'],['Chicken jalfrezi','Boiled rice'],['Fakeaway: Chicken tikka masala and pilau rice','Fakeaway: Two-ingredient garlic naan']]],
+ ['Takeaway or fakeaway',['Chinese','Fakeaway','My Protein'],[['Salt & pepper chicken','Egg fried rice'],['Fakeaway: Salt and pepper chicken with egg fried rice'],['My Protein meal']]],
+ ['KFC order',['Big order','Usual','Light'],[['KFC Zinger Tower burger','KFC Fries, large','Regular cola 500 ml'],['KFC Zinger burger','KFC Fries, regular','Zero-sugar drink'],['KFC Mini fillets ×3','KFC Corn cob','Zero-sugar drink']]],
+ ['Football day',['Ground food','Lighter','Eat first'],[['Burger','Chips','Pint of lager'],['Burger','Zero-sugar drink'],['Fakeaway: Matchday hot dog with fried onions','Zero-sugar drink']]],
+ ['Late snack',['Bakery','Bar','Fakeaway'],[['Cinnamon bun'],['Kind PB bar'],['Fakeaway: Chocolate yoghurt mousse']]]
 ];
 function cmpSrc(){const out=[],seen=new Set(),add=(n,k,p,t)=>{if(!seen.has(n)){seen.add(n);out.push({n,k:+k||0,p:+p||0,t})}};
- ((E['c-foods']&&E['c-foods'].list)||[]).forEach(f=>add(f.n,f.k,f.p,f.t));FOODS.forEach(f=>add(f[0],f[1],f[2],f[3]));
+ ((E['c-foods']&&E['c-foods'].list)||[]).forEach(f=>add(f.n,f.k,f.p,f.t));
+ [...(window.RECIPES||[]),...((E['c-recipes']&&E['c-recipes'].list)||[])].forEach(r=>add('Fakeaway: '+r.n,r.k,r.p,'meal'));
+ FOODS.forEach(f=>add(f[0],f[1],f[2],f[3]));
  (window.MENUS||[]).forEach(x=>add(GENERIC.includes(x[0])?x[1]:x[0]+' '+x[1],x[2],x[3],x[4]));return out}
 let cmp=rd(CMPK);
-function cmpPreset(i){const src=cmpSrc(),f=n=>src.find(s=>s.n===n);cmp={act:0,name:PRESETS[i][0],plates:PRESETS[i][1].map(pl=>pl.map(f).filter(Boolean))};wr(CMPK,cmp);renderCmp()}
+function cmpPreset(i){const src=cmpSrc(),f=n=>src.find(s=>s.n===n);cmp={open:null,name:PRESETS[i][0],labels:PRESETS[i][1].slice(),plates:PRESETS[i][2].map(pl=>pl.map(f).filter(Boolean))};wr(CMPK,cmp);renderCmp()}
 function plateTot(pl){return pl.reduce((a,x)=>({k:a.k+x.k,p:a.p+x.p}),{k:0,p:0})}
-function renderCmp(){if(!$('cmpcard'))return;if(!cmp||!cmp.plates){cmpPreset(0);return}
- const L='ABC',kg=curLb()*0.4536,bd=parse(BDAY()),wks=Math.max(0,(bd-dayDate())/(7*864e5));
- $('cmppre').innerHTML=PRESETS.map((p,i)=>'<button class="dchip'+(cmp.name===p[0]?' on':'')+'" data-pre="'+i+'">'+esc(p[0])+'</button>').join('')+'<button class="dchip" data-pre="clear">Start blank</button>';
- $('cmptabs').innerHTML=[0,1,2].map(i=>'<button class="'+(cmp.act===i?'on':'')+'" data-act="'+i+'">Add to '+L[i]+'</button>').join('');
+const cmpLab=i=>(cmp&&cmp.labels&&cmp.labels[i])||'';
+const cmpName=i=>'ABC'[i]+(cmpLab(i)?' ('+cmpLab(i)+')':'');
+function renderHits(){if(cmp.open==null){$('cmphits').innerHTML='';return}
  const q=($('cmpq').value||'').trim().toLowerCase();
- $('cmphits').innerHTML=q.length<2?'':cmpSrc().filter(s=>s.n.toLowerCase().includes(q)).slice(0,12).map(s=>'<button class="fd" data-cadd="'+esc(s.n)+'">'+esc(s.n)+'<small>'+num(s.k)+' kcal · '+num(s.p)+' g</small></button>').join('')||'<p class="tip">Nothing matches. Scan it or ask Claude, save it as a favourite, and it appears here.</p>';
+ $('cmphits').innerHTML=q.length<2?'<p class="note" style="grid-column:1/-1">Type 2 or more letters: zinger, curry, pizza, naan, or fakeaway for the lighter home versions.</p>':
+  (cmpSrc().filter(s=>s.n.toLowerCase().includes(q)).slice(0,14).map(s=>'<button class="fd'+(s.t==='treat'?' treat':'')+'" data-cadd="'+esc(s.n)+'">'+esc(s.n)+'<small>'+num(s.k)+' kcal · '+num(s.p)+' g</small></button>').join('')||'<p class="tip" style="grid-column:1/-1">Nothing matches. Add it yourself below.</p>')}
+function renderCmp(){if(!$('cmpcard'))return;if(!cmp||!cmp.plates){cmpPreset(0);return}
+ if(!('open' in cmp))cmp.open=null;
+ const L='ABC',kg=curLb()*0.4536,bd=parse(BDAY()),wks=Math.max(0,(bd-dayDate())/(7*864e5)),o=cmp.open;
+ $('cmppre').innerHTML=PRESETS.map((p,i)=>'<button class="dchip'+(cmp.name===p[0]?' on':'')+'" data-pre="'+i+'">'+esc(p[0])+'</button>').join('')+'<button class="dchip" data-pre="clear">Build your own</button>';
  const T=cmp.plates.map(plateTot),used=[0,1,2].filter(i=>cmp.plates[i].length);
- $('cmpplates').innerHTML=[0,1,2].map(i=>'<div class="plate'+(cmp.act===i?' act':'')+'"><div class="ph"><b>'+L[i]+'</b><span>'+num(T[i].k)+' kcal</span></div>'+
-  (cmp.plates[i].length?cmp.plates[i].map((x,j)=>'<div class="pi"><span>'+esc(x.n)+'</span><button class="x" data-crm="'+i+':'+j+'" aria-label="Remove">×</button></div>').join('')+'<button class="sm" data-clog="'+i+'">Log '+L[i]+'</button>':'<p class="note">Tap "Add to '+L[i]+'", then search.</p>')+'</div>').join('');
+ $('cmpplates').innerHTML=[0,1,2].map(i=>'<div class="plate'+(o===i?' act':'')+'"><div class="ph"><b>'+L[i]+'</b><span>'+num(T[i].k)+' kcal</span></div>'+(cmpLab(i)?'<div class="plab">'+esc(cmpLab(i))+'</div>':'')+
+  cmp.plates[i].map((x,j)=>'<div class="pi"><span>'+esc(x.n)+'</span><button class="x" data-crm="'+i+':'+j+'" aria-label="Remove '+esc(x.n)+'">×</button></div>').join('')+
+  '<button class="sm ghost" data-cplus="'+i+'" aria-expanded="'+(o===i)+'">'+(o===i?'Adding here…':'+ Add food')+'</button>'+
+  (cmp.plates[i].length?'<button class="sm" data-clog="'+i+'">I\'m having '+L[i]+': log it</button>':'')+'</div>').join('');
+ $('cmpadd').classList.toggle('hide',o==null);
+ if(o!=null){$('cmpaddh').textContent='Adding to '+cmpName(o);if(document.activeElement!==$('cmplab'))$('cmplab').value=cmpLab(o)}
+ renderHits();
  if(used.length<1){$('cmptable').innerHTML='';$('cmpverdict').classList.add('hide');return}
  const lo=Math.min(...used.map(i=>T[i].k)),hiP=Math.max(...used.map(i=>T[i].p)),best=(i,v,low)=>used.length>1&&(low?v===lo:v===hiP)?' class="best"':'';
  const rows=[
@@ -549,26 +563,33 @@ function renderCmp(){if(!$('cmpcard'))return;if(!cmp||!cmp.plates){cmpPreset(0);
   ['Run to burn it off',i=>(T[i].k/kg).toFixed(1)+' km · '+Math.round(T[i].k/kg*6)+' min'],
   ['Or walk it off',i=>num(Math.round(T[i].k/(kg*0.0005)/100)*100)+' steps'],
   ['Fills you up (protein per 100 kcal)',i=>T[i].k?(T[i].p/T[i].k*100).toFixed(1)+' g':'–']];
- $('cmptable').innerHTML='<tr><th></th>'+used.map(i=>'<th>'+L[i]+'</th>').join('')+'</tr>'+rows.map(r=>'<tr><td>'+r[0]+'</td>'+used.map(i=>'<td'+(r[2]?r[2](i):'')+'>'+r[1](i)+'</td>').join('')+'</tr>').join('');
+ $('cmptable').innerHTML='<tr><th></th>'+used.map(i=>'<th>'+L[i]+(cmpLab(i)?'<div class="note" style="font:600 12px Barlow">'+esc(cmpLab(i))+'</div>':'')+'</th>').join('')+'</tr>'+rows.map(r=>'<tr><td>'+r[0]+'</td>'+used.map(i=>'<td'+(r[2]?r[2](i):'')+'>'+r[1](i)+'</td>').join('')+'</tr>').join('');
  const v=$('cmpverdict');
- if(used.length<2){v.classList.remove('hide');v.textContent='Add a second option to compare.';return}
+ if(used.length<2){v.classList.remove('hide');v.textContent='Add a second meal to compare.';return}
  const s=used.slice().sort((a,b)=>T[a].k-T[b].k),li=s[0],hi=s[s.length-1],diff=T[hi].k-T[li].k,lb=diff*2*wks/3500,left=Math.max(1,curLb()-GOAL);
- let txt=L[li]+' saves '+num(diff)+' kcal against '+L[hi]+', about '+(diff/kg).toFixed(1)+' km of running.';
+ let txt=cmpName(li)+' saves '+num(diff)+' kcal against '+cmpName(hi)+', about '+(diff/kg).toFixed(1)+' km of running.';
  if(wks>=1&&diff>0)txt+=' Choose it twice a week until '+bd.toLocaleDateString('en-GB',{day:'numeric',month:'long'})+' and that\'s roughly '+lb.toFixed(1)+' lb, '+Math.min(100,Math.round(lb/left*100))+'% of what\'s left to 12 stone.';
- if(T[hi].p-T[li].p>=15)txt+=' '+L[hi]+' has '+num(T[hi].p-T[li].p)+' g more protein, so add a shake or yoghurt to '+L[li]+' to stay full.';
+ if(T[hi].p-T[li].p>=15)txt+=' '+cmpName(hi)+' has '+num(T[hi].p-T[li].p)+' g more protein, so add a shake or yoghurt to '+L[li]+' to stay full.';
  else if(T[li].p>=T[hi].p+10)txt+=' And '+L[li]+' has more protein too. Easy choice.';
  v.classList.remove('hide');v.textContent=txt}
+function cmpOpen(i){cmp.open=i;wr(CMPK,cmp);$('cmpq').value='';renderCmp();if(i!=null){$('cmpownbox').open=false;const a=$('cmpadd');window.scrollTo(0,Math.max(0,a.getBoundingClientRect().top+window.scrollY-80));setTimeout(()=>$('cmpq').focus({preventScroll:true}),50)}}
 document.addEventListener('click',e=>{
- const pr=e.target.closest('[data-pre]');if(pr){if(pr.dataset.pre==='clear'){cmp={act:0,name:'',plates:[[],[],[]]};wr(CMPK,cmp);renderCmp()}else cmpPreset(+pr.dataset.pre);return}
- const ac=e.target.closest('[data-act]');if(ac){cmp.act=+ac.dataset.act;wr(CMPK,cmp);renderCmp();$('cmpq').focus();return}
- const ad=e.target.closest('[data-cadd]');if(ad){const it=cmpSrc().find(s=>s.n===ad.dataset.cadd);if(it){cmp.plates[cmp.act].push(it);cmp.name='';wr(CMPK,cmp);$('cmpq').value='';renderCmp()}return}
+ const pr=e.target.closest('[data-pre]');if(pr){if(pr.dataset.pre==='clear'){cmp={open:null,name:'',labels:['','',''],plates:[[],[],[]]};wr(CMPK,cmp);cmpOpen(0)}else cmpPreset(+pr.dataset.pre);return}
+ const pl=e.target.closest('[data-cplus]');if(pl){const i=+pl.dataset.cplus;cmpOpen(cmp.open===i?null:i);return}
+ if(e.target.id==='cmpclose'){cmpOpen(null);$('cmpcard').scrollIntoView({block:'start'});return}
+ const ad=e.target.closest('[data-cadd]');if(ad&&cmp.open!=null){const it=cmpSrc().find(s=>s.n===ad.dataset.cadd);if(it){cmp.plates[cmp.open].push(it);cmp.name='';wr(CMPK,cmp);$('cmpq').value='';renderCmp();pop('Added to '+'ABC'[cmp.open]);$('cmpq').focus({preventScroll:true})}return}
  const rm=e.target.closest('[data-crm]');if(rm){const [i,j]=rm.dataset.crm.split(':').map(Number);cmp.plates[i].splice(j,1);cmp.name='';wr(CMPK,cmp);renderCmp();return}
  const lg=e.target.closest('[data-clog]');if(lg){const i=+lg.dataset.clog,T=cmp.plates.map(plateTot),used=[0,1,2].filter(k=>cmp.plates[k].length);
   const lightest=used.length>1&&T[i].k===Math.min(...used.map(k=>T[k].k));
   if(lightest){addTick(today(),'cmppick');put('d-'+today(),E['d-'+today()])}
   cmp.plates[i].forEach(x=>logFood(x.n,x.k,x.p,x.t));if(lightest)pop('Smart pick +10 XP');return}
 });
-$('cmpq').addEventListener('input',renderCmp);
+$('cmpq').addEventListener('input',renderHits);
+$('cmplab').addEventListener('input',e=>{if(cmp.open==null)return;cmp.labels=cmp.labels||['','',''];cmp.labels[cmp.open]=e.target.value.trim().slice(0,24);cmp.name='';wr(CMPK,cmp);renderCmp()});
+$('cmpown').addEventListener('submit',e=>{e.preventDefault();if(cmp.open==null)return;const n=$('cown_n').value.trim(),k=+$('cown_k').value,p=+$('cown_p').value||0;if(!n||!k)return;
+ cmp.plates[cmp.open].push({n,k,p,t:'meal'});cmp.name='';wr(CMPK,cmp);
+ if($('cown_fav').checked){const L=((E['c-foods']&&E['c-foods'].list)||[]).slice();if(!L.some(x=>x.n===n)){L.unshift({n,k,p,t:'meal'});put('c-foods',{list:L});keepLocal()}}
+ $('cown_n').value='';$('cown_k').value='';$('cown_p').value='';$('cown_fav').checked=false;renderCmp();pop('Added to '+'ABC'[cmp.open])});
 
 /* ---------- little goals ---------- */
 function littleGoals(){const td=today(),ws=weekStart(),wk=ymd(ws),K=[0,1,2,3,4,5,6].map(i=>ymd(addDays(ws,i))),past=K.filter(k=>k<td),upto=K.filter(k=>k<=td),g0=dayDate().getDay();
@@ -597,6 +618,7 @@ function littleGoals(){const td=today(),ws=weekStart(),wk=ymd(ws),K=[0,1,2,3,4,5
  G.push({id:'wlow',tab:'weight',per:'week',t:'New lowest weigh-in',c:thisw.length&&Math.min(...thisw)<base?1:0,n:1});
  // Run
  const rw=byPre('r-').filter(x=>K.includes(x.date)),rb=runs().filter(x=>x.date<mon),pace=x=>x.min?x.km/x.min:0,bw=Math.max(0,...rw.map(pace)),bb=Math.max(0,...rb.map(pace));
+ G.push({id:'rback',tab:'run',per:'week',t:'Posture reset on 5 days',c:upto.filter(k=>dayT(k).includes('posture')).length,n:5});
  G.push({id:'r3',tab:'run',per:'week',t:'3 runs this week',c:rw.length,n:3});
  G.push({id:'r5',tab:'run',per:'week',t:'All 5 run days this week',c:rw.length,n:5});
  G.push({id:'rfar',tab:'run',per:'week',t:'Run further than ever',c:rw.length&&Math.max(...rw.map(x=>x.km))>Math.max(0,...rb.map(x=>x.km))?1:0,n:1});
@@ -664,7 +686,7 @@ document.addEventListener('click',e=>{
  const o=e.target.closest('[data-rec]');if(o){recOpen=recOpen===o.dataset.rec?null:o.dataset.rec;renderRecipes();return}
  const l=e.target.closest('[data-reclog]');if(l){const r=recFind(l.dataset.reclog);if(r)logFood(r.n,r.k,r.p,'meal','rec');return}
  const f=e.target.closest('[data-recfav]');if(f){const r=recFind(f.dataset.recfav),L=((E['c-foods']&&E['c-foods'].list)||[]).slice();if(r&&!L.some(x=>x.n===r.n)){L.unshift({n:r.n,k:r.k,p:r.p,t:'meal'});save('c-foods',{list:L})}pop('In your favourites');return}
- const m=e.target.closest('[data-reccmp]');if(m){const r=recFind(m.dataset.reccmp);if(!r)return;cmp={act:1,name:'Fakeaway',plates:[recWas(r).items,[{n:r.n,k:r.k,p:r.p,t:'meal'}],[]]};wr(CMPK,cmp);renderCmp();$('cmpcard').scrollIntoView({behavior:'smooth',block:'start'});return}
+ const m=e.target.closest('[data-reccmp]');if(m){const r=recFind(m.dataset.reccmp);if(!r)return;cmp={open:null,name:'',labels:['Takeaway','Fakeaway',''],plates:[recWas(r).items,[{n:'Fakeaway: '+r.n,k:r.k,p:r.p,t:'meal'}],[]]};wr(CMPK,cmp);renderCmp();$('cmpcard').scrollIntoView({behavior:'smooth',block:'start'});return}
  const k=e.target.closest('[data-reckeep]');if(k&&lastRec){const L=recSaved().slice(),r={...lastRec};delete r.cat;L.unshift(r);lastRec=null;recCat='Saved';recOpen=r.id;save('c-recipes',{list:L.slice(0,40)});pop('Recipe kept');return}
  const d=e.target.closest('[data-recdel]');if(d){save('c-recipes',{list:recSaved().filter(r=>r.id!==d.dataset.recdel)});return}
 });
@@ -678,6 +700,20 @@ $('recform').addEventListener('submit',async e=>{e.preventDefault();const t=$('r
  catch(err){$('recmsg').textContent=err.message||'Could not get a recipe.'}
  finally{$('recgo').disabled=false}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&fdOff){fdOff=0;renderFood()}});
+
+/* ---------- back care: daily tick-off ---------- */
+const BK=[['bk1','Chin tucks','Slide your head straight back, hold 3 s. ×8'],['bk2','Wall angels','Back flat on a wall, arms slide up and down. ×8'],['bk3','Hip-flexor stretch','Kneeling, 30 s each side'],['bk4','Glute squeeze','Standing, hold 5 s. ×8']];
+const backDone=k=>dayT(k).includes('posture')||BK.every(b=>dayT(k).includes(b[0]));
+function renderBack(){if(!$('backlist'))return;const td=today(),t=dayT(td),ws=weekStart();
+ $('backlist').innerHTML=BK.map(b=>{const on=t.includes(b[0]);return '<div class="q'+(on?' done':'')+'" role="checkbox" tabindex="0" aria-checked="'+on+'" data-bk="'+b[0]+'"><span class="box">'+(on?'✓':'')+'</span><span><div class="qt">'+esc(b[1])+'</div><div class="qs">'+esc(b[2])+'</div></span><span class="xp">+2</span></div>'}).join('');
+ $('backweek').innerHTML=[0,1,2,3,4,5,6].map(i=>{const k=ymd(addDays(ws,i));return '<span class="'+(backDone(k)?'on':'')+(k===td?' now':'')+'">'+DN[addDays(ws,i).getDay()]+'</span>'}).join('');
+ let st=0,d=backDone(td)?dayDate():addDays(dayDate(),-1);while(backDone(ymd(d))&&st<400){st++;d=addDays(d,-1)}
+ const wk=[0,1,2,3,4,5,6].filter(i=>backDone(ymd(addDays(ws,i)))).length;
+ $('backstreak').textContent=(backDone(td)?'Done today. ':'')+wk+' of 7 days this week'+(st>1?' · '+st+'-day streak':'')+'. Five days earns a little win.'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bk]');if(!b)return;const td=today(),doc={...dayDoc(td)},t=(doc.t||[]).slice(),i=t.indexOf(b.dataset.bk);
+ if(i>=0)t.splice(i,1);else t.push(b.dataset.bk);
+ const all=BK.every(x=>t.includes(x[0]));if(all&&!t.includes('posture')){t.push('posture');pop('Posture reset done +10')}
+ doc.t=t;save('d-'+td,doc)});
 
 /* ---------- foldable cards ---------- */
 const FOLDK='summit12-fold',FOLD_DEF={trophycard:1,worthcard:1};

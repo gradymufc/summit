@@ -9,6 +9,10 @@ window.CHANGELOG = [
   'Fold away any card: tap its title. The app remembers what you folded',
   'Trophies fold away and show how many you have',
   'Link a new device with a 6-digit code: no more copying the token',
+  'Compare meals: 9 takeaway-vs-takeaway examples, + Add food on each meal, name your meals, add anything not listed',
+  'Fakeaway recipes now show up in the comparer search',
+  'Back care is a daily tick-off with a week strip, streak and a little win',
+  'A key explains the orange treat borders on Tap to log',
   'Clearer waist measuring steps, and the waist target takes you straight to them'
  ]],
  ['1.2.1', '9 Dec 2026', [

@@ -172,6 +172,12 @@ nav a.on{color:var(--bt)}
 .cmpt td:first-child{text-align:left;color:var(--mut);font-size:14px}
 .cmpt td.best{color:var(--or2);font-weight:700}
 .lw{cursor:default}
+.tkey{display:inline-block;width:14px;height:14px;border:2px solid color-mix(in srgb,var(--blue) 70%,var(--line));border-radius:4px;vertical-align:-2px}
+.plab{font-weight:700;color:var(--bt);font-size:14px;line-height:1.2}
+.plate>button.ghost{border-style:dashed}
+.cmpadd{margin-top:12px;background:var(--bg);border:1.5px solid var(--blue);border-radius:14px;padding:12px}
+.cmpadd summary{cursor:pointer;margin-top:6px}
+.bkweek{display:flex;gap:4px;margin:10px 0 4px}.bkweek span{flex:1;text-align:center;font-size:12px;padding:4px 0;border-radius:8px;border:1.5px solid var(--line);color:var(--mut)}.bkweek span.on{background:var(--blue);border-color:var(--blue);color:var(--onb);font-weight:700}.bkweek span.now{outline:2px solid var(--bt);outline-offset:-1px}
 .pcode{font:800 52px/1 "Barlow Condensed";letter-spacing:.12em;color:var(--bt);margin:12px 0 4px;font-variant-numeric:tabular-nums}
 .card.fold>.fhd{cursor:pointer;position:relative;padding-right:34px;-webkit-tap-highlight-color:transparent}
 .card.fold>.fhd::after{content:"";position:absolute;right:8px;top:50%;width:10px;height:10px;border-right:3px solid var(--mut);border-bottom:3px solid var(--mut);transform:translateY(-70%) rotate(45deg);transition:transform .2s}
@@ -274,17 +280,31 @@ nav a.on{color:var(--bt)}
      </div>
      <p class="note" style="margin-top:6px">Your day runs until 5am, so a 1am snack counts towards the day you were awake for.</p>
      <h3 style="margin-top:12px">Tap to log</h3>
+     <p class="note" style="margin:0"><span class="tkey"></span> Orange border = a treat. Fine now and then; the Weak spots card counts them.</p>
      <div class="foods" id="foods"></div>
      <ul class="list" id="flog"></ul>
     </div>
     <div class="card" id="cmpcard">
-     <h3>Compare before you choose</h3>
-     <p class="tip">Put up to three options side by side and see what each one costs you. Start from an example or build your own.</p>
+     <h3>Compare meals</h3>
+     <p class="tip">Which takeaway tonight? Put up to three whole meals side by side: any menu, your favourites, or a fakeaway recipe. Pick an example, or tap <b>Build your own</b> and use <b>+ Add food</b> on each meal.</p>
      <div class="row2" id="cmppre" style="display:flex;gap:6px;flex-wrap:wrap"></div>
      <div class="plates" id="cmpplates"></div>
-     <div class="seg" id="cmptabs" role="group" aria-label="Which option to add to" style="margin-top:10px"></div>
-     <input id="cmpq" class="wide" type="search" placeholder="Search favourites and menus to add" aria-label="Search foods to compare" style="margin-top:8px">
-     <div class="foods" id="cmphits"></div>
+     <div class="cmpadd hide" id="cmpadd">
+      <div class="form" style="margin:0;justify-content:space-between;align-items:center"><h3 id="cmpaddh" style="margin:0">Adding to A</h3><button class="ghost sm" id="cmpclose" type="button">Done</button></div>
+      <label style="margin-top:8px">Name this meal (optional)<input id="cmplab" class="wide" maxlength="24" placeholder="e.g. Chinese, Nando's, Fakeaway"></label>
+      <input id="cmpq" class="wide" type="search" placeholder="Search: a dish, a chain, or fakeaway" aria-label="Search foods to add" style="margin-top:10px">
+      <div class="foods" id="cmphits"></div>
+      <details class="tip" id="cmpownbox"><summary><b>Not on the list? Add it yourself</b></summary>
+       <form class="form" id="cmpown">
+        <label class="grow">Name<input id="cown_n" class="wide" maxlength="40"></label>
+        <label>kcal<input id="cown_k" type="number" min="0" max="4000" inputmode="numeric"></label>
+        <label>Protein g<input id="cown_p" type="number" min="0" max="250" inputmode="numeric"></label>
+        <label style="flex-direction:row;align-items:center;gap:6px;display:flex"><input type="checkbox" id="cown_fav"> Save as a favourite</label>
+        <button type="submit">Add</button>
+       </form>
+       <p class="note">Don't know the numbers? Ask Claude further down this tab, save it as a favourite, and it shows up in this search.</p>
+      </details>
+     </div>
      <div class="scroll"><table class="cmpt" id="cmptable"></table></div>
      <div class="msg hide" id="cmpverdict"></div>
     </div>
@@ -459,8 +479,10 @@ nav a.on{color:var(--bt)}
     </div>
     <div class="card tip">
      <h3>Back care: 2-minute posture reset</h3>
-     <p>Your back gets sore from long standing and laptop days, so this targets both. Do it once a day, or whenever an agent run starts.</p>
-     <ol class="tip"><li>Chin tucks: slide your head straight back, hold 3 s. ×8</li><li>Wall angels: back on a wall, arms slide up and down. ×8</li><li>Kneeling hip-flexor stretch, 30 s each side.</li><li>Glute squeeze standing, hold 5 s. ×8</li></ol>
+     <p class="tip">Your back gets sore from long standing and laptop days, so this targets both. Tick each one off today; all four ticks the posture quest on Today for you.</p>
+     <div id="backlist"></div>
+     <div class="bkweek" id="backweek"></div>
+     <p class="note" id="backstreak"></p>
      <p>At the football: shift your weight foot to foot, rest one foot on the step in front, and squeeze your glutes every few minutes. Standing still is what makes the back ache.</p>
     </div>
    </div>
