@@ -67,7 +67,7 @@ async function pull(){if(!syncOn()){setSync('Saved on this phone · set up sync 
 /* ---------- days: your day runs until 5am ---------- */
 const dayDate=()=>{const d=new Date();if(d.getHours()<5)d.setDate(d.getDate()-1);d.setHours(0,0,0,0);return d};
 const today=()=>ymd(dayDate());
-let qOff=0; const qDate=()=>addDays(dayDate(),-qOff);
+let qOff=0,qShowDone=false; const qDate=()=>addDays(dayDate(),-qOff);
 let fdOff=0; const fdDay=()=>ymd(addDays(dayDate(),-fdOff));
 const byPre=p=>Object.keys(E).filter(k=>k.startsWith(p)).sort().map(k=>({key:k,date:k.slice(2,12),...E[k]}));
 const START=()=>E['c-start']||{date:'2026-12-09',lb:188};
@@ -141,7 +141,7 @@ function xp(){let x=0;
 /* ---------- ladders: next targets ---------- */
 function targets(){const T=[],lb=curLb(),s=START();
  const nf=MILES.find(m=>lb>m.lb);if(nf){const prev=[s.lb,...MILES.map(m=>m.lb)][MILES.indexOf(nf)];const p=(prev-lb)/(prev-nf.lb);T.push({a:'Weight',t:nf.n,n:Math.round((lb-nf.lb)*2)/2+' lb to go',p,tab:'weight'})}
- const xs=byPre('x-');if(!xs.length)T.push({a:'Waist',t:'First waist measurement',n:'2 minutes with the tape',p:.6,tab:'weight'});
+ const xs=byPre('x-');if(!xs.length)T.push({a:'Waist',t:'First waist measurement',n:'Tap for how to measure',p:.6,tab:'weight',go:'waistcard'});
  else{const c=xs[xs.length-1].in;if(c>34.5){const goal=Math.max(34.5,Math.ceil(c*2)/2-.5);T.push({a:'Waist',t:goal+' in',n:(c-goal).toFixed(2)+' in to go',p:1-(c-goal)/.5,tab:'weight'})}}
  if(maxRun()<5){const l=Math.round((5-maxRun())*10);T.push({a:'Run',t:'5k on the treadmill',n:l+' runs to go',p:(maxRun()-4)/1,tab:'run'})}
  else{const g=RGOALS.find(r=>!((E['c-rgoals']&&E['c-rgoals'].done)||[]).includes(r[0]));if(g)T.push({a:'Gym',t:g[1],n:'Tick it on the Run tab',p:.4,tab:'run'})}
@@ -226,7 +226,8 @@ function renderToday(){
  // quests
  $('dToday').classList.toggle('on',qOff===0);$('dYest').classList.toggle('on',qOff===1);
  const ql=qList().filter(q=>q.d.includes(qg)),t=dayT(qk);
- $('quests').innerHTML=ql.length?ql.map(q=>{const on=t.includes(q.id),sb=qSub(q,qg);return '<div class="q'+(on?' done':'')+'" role="checkbox" tabindex="0" aria-checked="'+on+'" data-q="'+esc(q.id)+'"><span class="box">'+(on?'✓':'')+'</span><span><div class="qt">'+esc(qTitle(q,qg))+'</div>'+(sb?'<div class="qs">'+esc(sb)+'</div>':'')+'</span><span class="xp">+'+qXp(q.id)+'</span></div>'}).join(''):'<p class="tip">No quests for this day. Add some with Edit my quests.</p>';
+ const qDoneN=ql.filter(q=>t.includes(q.id)).length,qVis=qShowDone?ql:ql.filter(q=>!t.includes(q.id));
+ $('quests').innerHTML=(ql.length&&qDoneN===ql.length&&!qShowDone?'<div class="qall">Every quest done'+(qOff?' yesterday':' today')+'. Clean sweep!</div>':'')+(qVis.length?qVis.map(q=>{const on=t.includes(q.id),sb=qSub(q,qg);return '<div class="q'+(on?' done':'')+'" role="checkbox" tabindex="0" aria-checked="'+on+'" data-q="'+esc(q.id)+'"><span class="box">'+(on?'✓':'')+'</span><span><div class="qt">'+esc(qTitle(q,qg))+'</div>'+(sb?'<div class="qs">'+esc(sb)+'</div>':'')+'</span><span class="xp">+'+qXp(q.id)+'</span></div>'}).join(''):(ql.length?'':'<p class="tip">No quests for this day. Add some with Edit my quests.</p>'))+(qDoneN?'<div class="qdone"><span>'+qDoneN+' done'+(qOff?' yesterday':' today')+'</span><button class="ghost sm" id="qshowdone" type="button">'+(qShowDone?'Hide done':'Show done')+'</button></div>':'');
  const done=ql.filter(q=>t.includes(q.id)).length;
  $('qhead').textContent=(qOff?'Yesterday: ':'Today: ')+done+' of '+ql.length;
  const sd=dayDoc(qk).steps;$('steps').placeholder=sd?num(sd):(isRunDay(qg)?'6,000 target':'4,000 target');$('steps').value='';
@@ -238,12 +239,13 @@ function renderToday(){
  else if(left>0&&fk)msg=left+' runs to 5k: on track for '+fmtD(fk)+(fk.getMonth()===11&&fk.getDate()<25?', before Christmas.':'.');
  else msg=won+' good days this week (4+ ticks). Five makes it a winning week.';
  $('msg').textContent=msg;
- $('targets').innerHTML=targets().slice(0,3).map(x=>'<a href="#'+x.tab+'" style="color:inherit;text-decoration:none"><div class="tg"><span><b>'+esc(x.a)+':</b> '+esc(x.t)+'</span><small>'+esc(x.n)+'</small><div class="meter"><i style="width:'+Math.max(4,x.p*100)+'%"></i></div></div></a>').join('')+
+ $('targets').innerHTML=targets().slice(0,3).map(x=>'<a href="#'+x.tab+'"'+(x.go?' data-go="'+x.go+'"':'')+' style="color:inherit;text-decoration:none"><div class="tg"><span><b>'+esc(x.a)+':</b> '+esc(x.t)+'</span><small>'+esc(x.n)+'</small><div class="meter"><i style="width:'+Math.max(4,x.p*100)+'%"></i></div></div></a>').join('')+
   (sleepHits7()>=5&&sleepI()<SLEEP.length-1?'<div class="form"><button class="orng" id="sleepup">Sleep target hit: move to '+SLEEP[sleepI()+1][0]+'</button></div>':'');
  const lb=curLb(),S0=START().lb;
  const wf=Math.max(0,Math.min(100,(S0-lb)/(S0-GOAL)*100)),rf=Math.max(0,Math.min(100,(maxRun()-4)*100)),af=Math.min(100,abLv()/8*100);
  $('tri').innerHTML=[['12 stone',st(lb),Math.max(0,Math.round((lb-GOAL)*2)/2)+' lb to go',wf],['5k on the treadmill',maxRun().toFixed(1)+' km',left>0?'Next: '+nextRun().toFixed(1)+' km':'Done! Now the gym ladder',rf],['Standing ab roll','Level '+(abLv()+1),LEVELS[abLv()].n,af]]
   .map(x=>'<div class="stat"><small>'+x[0]+'</small><div class="big">'+x[1]+'</div><div class="meter"><i style="width:'+x[3]+'%"></i></div><small>'+esc(x[2])+'</small></div>').join('');
+ {const B=badges();$('trophyh').textContent='Trophies: '+B.filter(b=>b[2]).length+' of '+B.length}
  $('badges').innerHTML=badges().map(b=>'<div class="bd'+(b[2]?' got':'')+'"><b>'+b[0]+'</b>'+b[1]+'</div>').join('');
  if(!$('qedit').classList.contains('hide'))renderQEdit();
 }
@@ -319,12 +321,14 @@ function renderFast(){const fs=E['c-fast']&&E['c-fast'].start,h=fs?(Date.now()-f
 function render(){recordWins();const X=xp(),L=Math.floor(X/300);
  $('lvname').textContent=(L+1)+' · '+LVNAMES[Math.min(L,LVNAMES.length-1)];
  $('lvbar').style.width=(X%300)/3+'%';$('lvxp').textContent=X+' XP · '+(300-X%300)+' to next level';
- renderToday();renderFood();renderWeight();renderRun();renderAbs();renderFast();renderBday();renderLittle();renderCmp();renderRecipes();drawMtn();drawW()}
+ renderToday();renderFood();renderWeight();renderRun();renderAbs();renderFast();renderBday();renderLittle();renderCmp();renderRecipes();applyFold();drawMtn();drawW()}
 setInterval(()=>{if(E['c-fast']){renderFast();renderToday()}},30000);
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
- const q=e.target.closest('.q[data-q]');if(q)return toggle(q.dataset.q);
+ const q=e.target.closest('.q[data-q]');if(q){if(!q.classList.contains('done')&&!qShowDone&&!q.classList.contains('leaving')){q.classList.add('leaving');setTimeout(()=>toggle(q.dataset.q),matchMedia('(prefers-reduced-motion: reduce)').matches?0:360);return}if(!q.classList.contains('leaving'))toggle(q.dataset.q);return}
+ if(e.target.id==='qshowdone'){qShowDone=!qShowDone;renderToday();return}
+ const go=e.target.closest('[data-go]');if(go){const id=go.dataset.go;setTimeout(()=>{const el=$(id);if(el){el.classList.remove('folded');window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.scrollY-12));el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}},200)}
  const rg=e.target.closest('[data-rg]');if(rg){const dn=((E['c-rgoals']&&E['c-rgoals'].done)||[]).slice(),i=dn.indexOf(rg.dataset.rg);if(i>=0)dn.splice(i,1);else{dn.push(rg.dataset.rg);pop('Gym goal +40 XP')}return save('c-rgoals',{done:dn})}
  const del=e.target.closest('[data-del]');if(del)return save(del.dataset.del,null);
  const fd=e.target.closest('[data-food]');if(fd){const f=window.__fav[+fd.dataset.food];logFood(f[0],f[1],f[2],f[3]);return}
@@ -653,6 +657,20 @@ $('recform').addEventListener('submit',async e=>{e.preventDefault();const t=$('r
  catch(err){$('recmsg').textContent=err.message||'Could not get a recipe.'}
  finally{$('recgo').disabled=false}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&fdOff){fdOff=0;renderFood()}});
+
+/* ---------- foldable cards ---------- */
+const FOLDK='summit12-fold',FOLD_DEF={trophycard:1,worthcard:1};
+let fold=rd(FOLDK)||{};
+function cardKey(c){if(c.id)return c.id;const v=c.closest('section.view');return (v?v.id:'x')+':'+[...(v||document).querySelectorAll('.card')].indexOf(c)}
+function applyFold(){document.querySelectorAll('section.view .card').forEach(c=>{
+ const hd=[...c.children].find(x=>x.matches('h2,h3')||x.querySelector(':scope>h2,:scope>h3'));if(!hd)return;
+ const k=cardKey(c),f=k in fold?!!fold[k]:!!FOLD_DEF[k],h=hd.matches('h2,h3')?hd:hd.querySelector(':scope>h2,:scope>h3');
+ c.classList.add('fold');c.classList.toggle('folded',f);[...c.children].forEach(x=>x.classList.toggle('fhd',x===hd));
+ h.setAttribute('role','button');h.tabIndex=0;h.setAttribute('aria-expanded',String(!f))})}
+function toggleFold(hd){const c=hd.parentElement,k=cardKey(c),f=!c.classList.contains('folded');fold[k]=f;wr(FOLDK,fold);c.classList.toggle('folded',f);
+ const h=hd.matches('h2,h3')?hd:hd.querySelector(':scope>h2,:scope>h3');if(h)h.setAttribute('aria-expanded',String(!f))}
+document.addEventListener('click',e=>{const hd=e.target.closest('.card.fold>.fhd');if(!hd||e.target.closest('button,input,select,label,a,textarea,.seg,.dnav'))return;toggleFold(hd)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.fhd [role=button],.fhd[role=button]')){e.preventDefault();toggleFold(e.target.closest('.fhd'))}});
 
 /* ---------- views ---------- */
 const VIEWS=['today','food','weight','run','abs','fast','settings'];

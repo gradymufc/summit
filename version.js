@@ -1,8 +1,15 @@
 // App version and changelog. When you release an update:
 //  1. add a new entry at the top of CHANGELOG and change APP_VERSION to match,
 //  2. put the same number in version.json, in sw.js (VERSION) and after each ?v= in index.html.
-window.APP_VERSION = '1.2.1';
+window.APP_VERSION = '1.2.2';
 window.CHANGELOG = [
+ ['1.2.2', '9 Dec 2026', [
+  'New Denver Broncos colours: navy and orange, home screen icon too',
+  'Quests tuck away once ticked, with a Show done button to see or undo them',
+  'Fold away any card: tap its title. The app remembers what you folded',
+  'Trophies fold away and show how many you have',
+  'Clearer waist measuring steps, and the waist target takes you straight to them'
+ ]],
  ['1.2.1', '9 Dec 2026', [
   'Version number and this changelog',
   'Check for updates button here in Settings, and a banner when a new version is ready',

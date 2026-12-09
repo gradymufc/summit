@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Twelve Stone Summit</title>
-<meta name="theme-color" content="#2340ff">
+<meta name="theme-color" content="#002244">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -21,7 +21,7 @@
    COLOUR white ground, cobalt kit-blue fields, hot orange for wins; deep night blue in dark
    TYPE Barlow Condensed (jersey numbers) + Barlow
    LAYOUT phone first: blue header band, picture, quest list, bottom tab bar; wider screens get two columns */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1029);--ink:light-dark(#0d1233,#eef0ff);--blue:light-dark(#2340ff,#3d57ff);--deep:light-dark(#1626b8,#1a2580);--or:#ff6b2c;--or2:light-dark(#c94409,#ff8a55);--soft:light-dark(#eef1ff,#141a40);--line:light-dark(#d5daf5,#2a3266);--mut:light-dark(#4a5280,#a9b0d8)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06101d);--ink:light-dark(#0b1b30,#eef2f8);--blue:light-dark(#002244,#4277b6);--deep:light-dark(#001730,#0f2a4a);--or:#fb4f14;--or2:light-dark(#c23d08,#ff7a45);--soft:light-dark(#eef2f7,#0e1b2e);--line:light-dark(#d2dae5,#22344d);--mut:light-dark(#4a5a70,#a3b1c6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:20px}
@@ -37,7 +37,7 @@ header .row{display:flex;justify-content:space-between;align-items:flex-end;gap:
 .hsub{opacity:.92;font-weight:500}
 .lvl{background:#fff;color:var(--deep);border-radius:14px;padding:8px 12px;min-width:150px}
 .lvl b{font-family:"Barlow Condensed";font-size:22px;display:block;line-height:1.1}
-.lvl .bar{height:8px;background:#d5daf5;border-radius:9px;margin-top:6px;overflow:hidden}
+.lvl .bar{height:8px;background:#d2dae5;border-radius:9px;margin-top:6px;overflow:hidden}
 .lvl .bar i{display:block;height:100%;background:var(--or);border-radius:9px}
 .lvl .note{color:inherit}
 .sync{font-size:13px;opacity:.85;margin-top:6px}
@@ -60,6 +60,12 @@ svg text{font-family:Barlow,sans-serif;font-size:14px;paint-order:stroke;stroke-
 .q:last-child{border-bottom:0}
 .q .box{flex:none;width:30px;height:30px;border-radius:9px;border:2px solid var(--blue);display:grid;place-items:center;color:#fff;font-weight:800;background:var(--bg)}
 .q.done .box{background:var(--or);border-color:var(--or)}
+.q.leaving{transition:opacity .35s,transform .35s;opacity:0;transform:translateX(24px)}
+.q.leaving .box{background:var(--or);border-color:var(--or)}
+.qdone{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 4px 2px;color:var(--mut);font-size:14px}
+.qall{padding:18px 4px;text-align:center;font:700 22px "Barlow Condensed";color:var(--or2)}
+.flash{animation:flash 1.6s ease-out}@keyframes flash{0%,40%{box-shadow:0 0 0 4px var(--or)}100%{box-shadow:0 0 0 0 transparent}}
+@media(prefers-reduced-motion:reduce){.q.leaving{transition:none}.flash{animation:none}}
 .q.done .qt{text-decoration:line-through;text-decoration-color:var(--or);opacity:.75}
 .q .qt{font-weight:600}
 .q .qs{font-size:14px;color:var(--mut)}
@@ -166,6 +172,14 @@ nav a.on{color:var(--blue)}
 .cmpt td:first-child{text-align:left;color:var(--mut);font-size:14px}
 .cmpt td.best{color:var(--or2);font-weight:700}
 .lw{cursor:default}
+.card.fold>.fhd{cursor:pointer;position:relative;padding-right:34px;-webkit-tap-highlight-color:transparent}
+.card.fold>.fhd::after{content:"";position:absolute;right:8px;top:50%;width:10px;height:10px;border-right:3px solid var(--mut);border-bottom:3px solid var(--mut);transform:translateY(-70%) rotate(45deg);transition:transform .2s}
+.card.folded>.fhd::after{transform:translateY(-50%) rotate(-45deg)}
+.card.folded>:not(.fhd){display:none}
+.card.folded{padding-block:12px}
+.card.folded>.fhd,.card.folded>.fhd :is(h2,h3){margin-bottom:0}
+.fhd :is(h2,h3):focus-visible,.fhd:is(h2,h3):focus-visible{outline:3px solid var(--or);outline-offset:3px;border-radius:4px}
+@media(prefers-reduced-motion:reduce){.card.fold>.fhd::after{transition:none}}
 .banner{position:sticky;top:0;z-index:30;background:var(--or);color:#1a0a00;padding:10px 16px;font-weight:600;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}
 .banner button{min-height:36px;padding:0 12px;font-size:14px;background:#1a0a00;color:#fff}
 .chlog h4{margin:12px 0 2px;font:700 16px Barlow}.chlog h4 span{color:var(--mut);font-weight:500;font-size:13px;margin-left:6px}.chlog ul{margin:2px 0;padding-left:20px}
@@ -235,10 +249,14 @@ nav a.on{color:var(--blue)}
     <div id="qedit" class="hide"></div>
    </div>
   </div>
-  <h2 style="margin-top:22px">Your big summits</h2>
-  <div class="tri" id="tri"></div>
-  <h2 style="margin-top:22px">Trophies</h2>
-  <div class="badges" id="badges"></div>
+  <div class="card" id="summitcard" style="margin-top:22px">
+   <h2>Your big summits</h2>
+   <div class="tri" id="tri"></div>
+  </div>
+  <div class="card" id="trophycard" style="margin-top:18px">
+   <h2 id="trophyh">Trophies</h2>
+   <div class="badges" id="badges"></div>
+  </div>
  </section>
 
  <!-- FOOD -->
@@ -327,7 +345,7 @@ nav a.on{color:var(--blue)}
       <button type="submit">Add</button>
      </form>
     </div>
-    <div class="card tip">
+    <div class="card tip" id="worthcard">
      <h3>Worth knowing</h3>
      <ul class="tip"><li>A whole Chicago Town Takeaway stuffed crust is about 1,700–1,900 kcal: close to a full day's food in one sitting. Keep the Sunday ritual; half now and half for Monday lunch is the easy win.</li><li>A Zinger burger is about 450 kcal; adding regular fries makes it about 710, large fries about 820.</li><li>A Kind peanut butter bar is about 210 kcal with 7 g protein. Fine as a snack, but it isn't a protein bar.</li><li>Late snacks are your main weak spot. Eating them before 10pm counts as a win.</li></ul>
      <p class="note">Figures are approximate, from UK retailer and KFC listings. Check the pack for exact numbers.</p>
@@ -368,13 +386,16 @@ nav a.on{color:var(--blue)}
       <button type="submit">Set start</button>
      </form>
     </div>
-    <div class="card">
+    <div class="card" id="waistcard">
      <h3>Waist: the belly-fat number</h3>
+     <p class="tip"><b>How to measure (2 minutes):</b></p>
      <ol class="tip">
-      <li>Stand straight, feet together, belly bare, in front of a mirror.</li>
-      <li>Wrap the tape round at belly-button height, level all the way round (check the back in the mirror).</li>
-      <li>Breathe out normally and relax. No sucking in.</li>
-      <li>Snug on the skin, not pressing in. Read it, do it again, use the average.</li>
+      <li>Monday morning, before you eat or drink, after the loo.</li>
+      <li>Stand straight in front of a mirror, feet together, belly bare.</li>
+      <li>Wrap the tape round at belly-button height. Check in the mirror that it's level all the way round, not dipping at the back.</li>
+      <li>Breathe out normally and relax. No sucking in, no pushing out.</li>
+      <li>Snug on the skin but not pressing in. Read it at the end of the out-breath.</li>
+      <li>Do it twice. If the two are different, use the average, to the nearest ¼ inch.</li>
      </ol>
      <p class="tip">Do it every Monday with the weigh-in. The healthy mark is under half your height: 34.5 in at 5'9".</p>
      <form class="form" id="xform">
@@ -571,9 +592,9 @@ window.forceUpdate=async function(){try{if(navigator.serviceWorker){const r=awai
 window.showBanner=function(h){var b=document.getElementById('banner');if(b){b.innerHTML=h;b.classList.remove('hide')}};
 window.addEventListener('error',function(e){showBanner('Something went wrong: '+String(e.message||'unknown error').replace(/[<&]/g,'')+(e.filename?' ('+e.filename.split('/').pop().split('?')[0]+', line '+e.lineno+')':'')+'. <button type="button" onclick="forceUpdate()">Reload the app</button>')});
 </script>
-<script src="version.js?v=1.2.1"></script>
-<script src="menus.js?v=1.2.1"></script>
-<script src="recipes.js?v=1.2.1"></script>
-<script src="app.js?v=1.2.1"></script>
+<script src="version.js?v=1.2.2"></script>
+<script src="menus.js?v=1.2.2"></script>
+<script src="recipes.js?v=1.2.2"></script>
+<script src="app.js?v=1.2.2"></script>
 </body>
 </html>
