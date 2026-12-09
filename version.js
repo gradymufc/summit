@@ -1,8 +1,14 @@
 // App version and changelog. When you release an update:
 //  1. add a new entry at the top of CHANGELOG and change APP_VERSION to match,
 //  2. put the same number in version.json, in sw.js (VERSION) and after each ?v= in index.html.
-window.APP_VERSION = '1.2.2';
+window.APP_VERSION = '1.2.3';
 window.CHANGELOG = [
+ ['1.2.3', '9 Dec 2026', [
+  'The light look on every device, even if your phone is in dark mode. Change it in Settings → Look',
+  'Treats have orange borders again',
+  'Little wins un-tick if they stop being true, e.g. when you remove food you logged',
+  "Run wins: removed '3 runs' and 'further than ever'; added 20 km in a week, beat last week's distance, and log the minutes on every run"
+ ]],
  ['1.2.2', '9 Dec 2026', [
   'Orange Crush: Denver Broncos orange and navy, home screen icon too',
   'Quests tuck away once ticked, with a Show done button to see or undo them',

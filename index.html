@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Twelve Stone Summit</title>
 <meta name="theme-color" content="#fb4f14">
+<script>try{var t=(JSON.parse(localStorage.getItem("summit12-cfg")||"{}").theme)||"light";if(t!=="auto")document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -115,13 +116,13 @@ input[type=file]{padding:8px 0;border:0;background:transparent;width:100%}
 .lv .n{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 20px "Barlow Condensed";background:var(--line);color:var(--mut)}
 .lv.past .n{background:var(--blue);color:var(--onb)}
 .lv.cur .n{background:var(--or);color:var(--ono)}
-.lv.cur{background:color-mix(in srgb,var(--or) 12%,transparent);border-radius:12px;padding-inline:8px}
+.lv.cur{background:color-mix(in srgb,var(--blue) 14%,transparent);border-radius:12px;padding-inline:8px}
 .lv p{font-size:15px;color:var(--mut);margin:2px 0 0}
 .lv.boss .n{background:var(--ink);color:var(--bg)}
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5em,1fr));gap:8px}
 .bd{border:1.5px dashed var(--line);border-radius:14px;padding:10px;font-size:14px;color:var(--mut)}
 .bd b{display:block;font-family:"Barlow Condensed";font-size:19px;color:var(--mut)}
-.bd.got{border:1.5px solid var(--or);background:color-mix(in srgb,var(--or) 14%,var(--bg));color:var(--ink)}
+.bd.got{border:1.5px solid var(--blue);background:color-mix(in srgb,var(--blue) 16%,var(--bg));color:var(--ink)}
 .bd.got b{color:var(--or2)}
 .ring{display:grid;place-items:center;margin:8px auto;width:min(240px,66vw);aspect-ratio:1;position:relative}
 .ring svg{position:absolute;inset:0;width:100%;height:100%}
@@ -136,7 +137,7 @@ ol.tip,ul.tip{padding-left:20px;margin:6px 0}
 .foods{display:grid;grid-template-columns:repeat(auto-fill,minmax(9em,1fr));gap:8px;margin:10px 0}
 .fd{display:grid;text-align:left;gap:2px;padding:8px 10px;min-height:60px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;font-weight:600;line-height:1.2}
 .fd small{color:var(--mut);font-weight:500;font-size:13px}
-.fd.treat{border-color:color-mix(in srgb,var(--or) 60%,var(--line))}
+.fd.treat{border-color:var(--blue);border-width:2px}
 .fd:hover{border-color:var(--blue)}
 .big2{font:800 clamp(40px,11vw,60px)/1 "Barlow Condensed";color:var(--blue);white-space:nowrap}
 .slot{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;padding:5px 0;font-size:15px}
@@ -172,7 +173,7 @@ nav a.on{color:var(--bt)}
 .cmpt td:first-child{text-align:left;color:var(--mut);font-size:14px}
 .cmpt td.best{color:var(--or2);font-weight:700}
 .lw{cursor:default}
-.tkey{display:inline-block;width:14px;height:14px;border:2px solid color-mix(in srgb,var(--blue) 70%,var(--line));border-radius:4px;vertical-align:-2px}
+.tkey{display:inline-block;width:14px;height:14px;border:2px solid var(--blue);border-radius:4px;vertical-align:-2px}
 .plab{font-weight:700;color:var(--bt);font-size:14px;line-height:1.2}
 .plate>button.ghost{border-style:dashed}
 .cmpadd{margin-top:12px;background:var(--bg);border:1.5px solid var(--blue);border-radius:14px;padding:12px}
@@ -604,7 +605,10 @@ nav a.on{color:var(--bt)}
     <ul class="tip"><li><b>iPhone:</b> in Safari, tap Share, then Add to Home Screen.</li><li><b>Android:</b> in Chrome, tap the ⋮ menu, then Add to Home screen or Install app.</li></ul>
    </div>
    <div class="card">
-    <h3>About this app</h3>
+    <h3>Look</h3>
+    <div class="seg" role="group" aria-label="Colour scheme" id="thmseg"><button data-thm="light" type="button">Light</button><button data-thm="dark" type="button">Dark</button><button data-thm="auto" type="button">Match phone</button></div>
+    <p class="note" style="margin-top:6px">Each device remembers its own choice.</p>
+    <h3 style="margin-top:14px">About this app</h3>
     <p style="margin:4px 0 0">Version <b id="appver"></b></p>
     <div class="form"><button id="updchk">Check for updates</button><span class="note" id="updmsg"></span></div>
     <p class="note">Updating never touches your data: it stays on this phone and in your helper.</p>
@@ -630,9 +634,9 @@ window.forceUpdate=async function(){try{if(navigator.serviceWorker){const r=awai
 window.showBanner=function(h){var b=document.getElementById('banner');if(b){b.innerHTML=h;b.classList.remove('hide')}};
 window.addEventListener('error',function(e){showBanner('Something went wrong: '+String(e.message||'unknown error').replace(/[<&]/g,'')+(e.filename?' ('+e.filename.split('/').pop().split('?')[0]+', line '+e.lineno+')':'')+'. <button type="button" onclick="forceUpdate()">Reload the app</button>')});
 </script>
-<script src="version.js?v=1.2.2"></script>
-<script src="menus.js?v=1.2.2"></script>
-<script src="recipes.js?v=1.2.2"></script>
-<script src="app.js?v=1.2.2"></script>
+<script src="version.js?v=1.2.3"></script>
+<script src="menus.js?v=1.2.3"></script>
+<script src="recipes.js?v=1.2.3"></script>
+<script src="app.js?v=1.2.3"></script>
 </body>
 </html>

@@ -453,7 +453,9 @@ function renderMenus(){const M=window.MENUS||[],chains=[...new Set(M.map(x=>x[0]
 
 /* ---------- settings, backup, birthday ---------- */
 const BDAY=()=>cfg.bday||'2027-04-26';
-function renderSettings(){$('linknew').classList.toggle('hide',syncOn());$('linkold').classList.toggle('hide',!syncOn());$('cfgurl').value=cfg.url||'';$('cfgtok').value=cfg.token||'';$('cfgbday').value=BDAY();
+function applyTheme(){const t=cfg.theme||'light';if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;document.querySelectorAll('[data-thm]').forEach(b=>b.classList.toggle('on',b.dataset.thm===t))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-thm]');if(!b)return;cfg.theme=b.dataset.thm;wr(CFG,cfg);applyTheme();drawMtn();drawW()});
+function renderSettings(){applyTheme();$('linknew').classList.toggle('hide',syncOn());$('linkold').classList.toggle('hide',!syncOn());$('cfgurl').value=cfg.url||'';$('cfgtok').value=cfg.token||'';$('cfgbday').value=BDAY();
  $('appver').textContent=window.APP_VERSION||'?';
  $('chlog').innerHTML=(window.CHANGELOG||[]).map(v=>'<h4>'+esc(v[0])+'<span>'+esc(v[1])+'</span></h4><ul>'+v[2].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>').join('')}
 async function latestVersion(){const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});return (await r.json()).version}
@@ -619,9 +621,11 @@ function littleGoals(){const td=today(),ws=weekStart(),wk=ymd(ws),K=[0,1,2,3,4,5
  // Run
  const rw=byPre('r-').filter(x=>K.includes(x.date)),rb=runs().filter(x=>x.date<mon),pace=x=>x.min?x.km/x.min:0,bw=Math.max(0,...rw.map(pace)),bb=Math.max(0,...rb.map(pace));
  G.push({id:'rback',tab:'run',per:'week',t:'Posture reset on 5 days',c:upto.filter(k=>dayT(k).includes('posture')).length,n:5});
- G.push({id:'r3',tab:'run',per:'week',t:'3 runs this week',c:rw.length,n:3});
  G.push({id:'r5',tab:'run',per:'week',t:'All 5 run days this week',c:rw.length,n:5});
- G.push({id:'rfar',tab:'run',per:'week',t:'Run further than ever',c:rw.length&&Math.max(...rw.map(x=>x.km))>Math.max(0,...rb.map(x=>x.km))?1:0,n:1});
+ const rkm=rw.reduce((a,x)=>a+(+x.km||0),0),lastW=byPre('r-').filter(x=>x.date>=ymd(addDays(ws,-7))&&x.date<mon).reduce((a,x)=>a+(+x.km||0),0);
+ G.push({id:'rkm',tab:'run',per:'week',t:'Run 20 km this week',c:Math.floor(rkm*10)/10,n:20,u:' km'});
+ G.push({id:'rup',tab:'run',per:'week',t:'Beat last week\'s total distance',c:lastW>0&&rkm>lastW?1:0,n:1});
+ G.push({id:'rmin',tab:'run',per:'week',t:'Log the minutes on every run (4 or more)',c:rw.length>=4&&rw.every(x=>x.min)?1:0,n:1});
  G.push({id:'rpace',tab:'run',per:'week',t:'Beat your best speed (log the minutes)',c:bw>0&&bw>bb?1:0,n:1});
  // Abs
  const as=byPre('a-').filter(x=>!x.alt),la=as[as.length-1],pa=as[as.length-2];let aw=0;
@@ -638,7 +642,7 @@ function littleGoals(){const td=today(),ws=weekStart(),wk=ymd(ws),K=[0,1,2,3,4,5
  G.push({id:'zearly',tab:'fast',per:'week',t:'Start the fast by 10pm',c:fw.some(x=>x.s&&new Date(x.s).getHours()>=12&&new Date(x.s).getHours()<22)?1:0,n:1});
  return G.map(x=>({...x,pk:x.per==='day'?td:wk,key:'g-'+x.id+'-'+(x.per==='day'?td:wk)}))}
 let winsReady=false;
-function recordWins(){const fresh=[];littleGoals().forEach(g=>{if(g.c>=g.n&&!E[g.key]){put(g.key,{t:Date.now()});fresh.push(g)}});
+function recordWins(){const fresh=[];let gone=0;littleGoals().forEach(g=>{if(g.c>=g.n&&!E[g.key]){put(g.key,{t:Date.now()});fresh.push(g)}else if(g.c<g.n&&E[g.key]){put(g.key,null);gone++}});if(gone&&!fresh.length)keepLocal();
  if(fresh.length){keepLocal();if(winsReady)pop('Little win: '+fresh[0].t+' +5')}winsReady=true}
 function lwRow(g){const ok=!!E[g.key],c=Math.min(g.c,g.n),pr=g.big?num(c)+' of '+num(g.n):g.n===1?'':c+(g.u||'')+' of '+g.n+(g.u||'');
  return '<div class="q lw'+(ok?' done':'')+'"><span class="box">'+(ok?'✓':'')+'</span><span><div class="qt">'+esc(g.t)+'</div><div class="qs">'+(g.per==='day'?'Today':'This week')+(pr&&!ok?' · '+pr:'')+'</div>'+(!ok&&g.n>1?'<div class="meter b" style="height:6px;margin:4px 0 0"><i style="width:'+(c/g.n*100)+'%"></i></div>':'')+'</span>'+
