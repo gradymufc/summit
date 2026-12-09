@@ -166,6 +166,22 @@ nav a.on{color:var(--blue)}
 .cmpt td:first-child{text-align:left;color:var(--mut);font-size:14px}
 .cmpt td.best{color:var(--or2);font-weight:700}
 .lw{cursor:default}
+.fdtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dnav{display:flex;gap:6px;flex-shrink:0}.dnav button{min-width:44px;font-size:20px}
+.wk7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0 2px}
+.wk7 button{display:grid;gap:3px;justify-items:center;padding:6px 2px;min-height:0;background:transparent;color:var(--ink);border:1.5px solid var(--line);border-radius:10px;font-size:12px;font-weight:600}
+.wk7 button.on{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.wk7 .bar{width:10px;height:44px;background:var(--line);border-radius:5px;display:flex;align-items:flex-end;overflow:hidden}
+.wk7 .bar i{display:block;width:100%;background:var(--blue);border-radius:5px}
+.wk7 .bar i.over{background:var(--or)}
+.wk7 small{color:var(--mut);font-weight:500;font-size:11px;font-variant-numeric:tabular-nums}
+.reclist{display:grid;gap:8px;margin-top:10px}
+.rec{display:grid;gap:3px;text-align:left;padding:10px 12px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;font-weight:700;line-height:1.25}
+.rec.open{border-color:var(--blue)}
+.rec small{color:var(--mut);font-weight:500;font-size:13px}
+.rec .save{color:var(--or2);font-weight:700}
+.recbody{background:var(--soft);border-radius:14px;padding:10px 14px;margin-top:-4px}
+.recbody ul,.recbody ol{margin:6px 0 10px;padding-left:20px}.recbody li{margin:3px 0}
 @media(max-width:600px){.plates{grid-template-columns:minmax(0,1fr)}.cmpt{font-size:13px}.cmpt th,.cmpt td{padding:6px 3px}}
 .pop{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) scale(.9);background:var(--or);color:#1a0a00;font:800 20px "Barlow Condensed";padding:10px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:.25s;z-index:10;white-space:nowrap}
 .pop.show{opacity:1;transform:translateX(-50%) scale(1)}
@@ -226,7 +242,9 @@ nav a.on{color:var(--blue)}
   <div class="grid two">
    <div class="stackgap">
     <div class="card">
-     <h2 id="fdhead">Food today</h2>
+     <div class="fdtop"><h2 id="fdhead">Food today</h2><div class="dnav"><button class="ghost sm" id="fdprev" aria-label="Previous day">‹</button><button class="ghost sm" id="fdnext" aria-label="Next day">›</button></div></div>
+     <div class="wk7" id="fd7" role="group" aria-label="Last 7 days"></div>
+     <p class="note" id="fd7note"></p>
      <div style="display:flex;gap:24px;flex-wrap:wrap">
       <div><div class="big2" id="kcal">0</div><span class="note" id="kcalnote">of about 2,000 kcal</span><div class="meter"><i id="kbar"></i></div></div>
       <div><div class="big2" id="prot">0 g</div><span class="note">protein, aim 120–140 g</span><div class="meter b"><i id="pbar"></i></div></div>
@@ -246,6 +264,17 @@ nav a.on{color:var(--blue)}
      <div class="foods" id="cmphits"></div>
      <div class="scroll"><table class="cmpt" id="cmptable"></table></div>
      <div class="msg hide" id="cmpverdict"></div>
+    </div>
+    <div class="card" id="reccard">
+     <h3>Fakeaway: same food, lighter</h3>
+     <p class="tip">Home versions of your usual takeaways: the same kind of food with far fewer calories and more protein. Tap one to see the recipe.</p>
+     <div id="reccats" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+     <div class="reclist" id="reclist"></div>
+     <h3 style="margin-top:16px">Craving something else?</h3>
+     <p class="tip">Tell Claude what you fancy and it writes a lighter version. Keep the ones you like.</p>
+     <form class="form" id="recform"><input id="recq" class="wide grow" placeholder="e.g. doner kebab, katsu curry, chicken bake" maxlength="120" aria-label="What are you craving?"><button type="submit" id="recgo">Ask Claude</button></form>
+     <p class="note" id="recmsg"></p>
+     <div id="recai"></div>
     </div>
     <div class="card">
      <h3>Scan a barcode</h3>
@@ -526,6 +555,7 @@ nav a.on{color:var(--blue)}
 <div class="pop" id="pop"></div>
 
 <script src="menus.js"></script>
+<script src="recipes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

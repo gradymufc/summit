@@ -68,6 +68,7 @@ async function pull(){if(!syncOn()){setSync('Saved on this phone · set up sync 
 const dayDate=()=>{const d=new Date();if(d.getHours()<5)d.setDate(d.getDate()-1);d.setHours(0,0,0,0);return d};
 const today=()=>ymd(dayDate());
 let qOff=0; const qDate=()=>addDays(dayDate(),-qOff);
+let fdOff=0; const fdDay=()=>ymd(addDays(dayDate(),-fdOff));
 const byPre=p=>Object.keys(E).filter(k=>k.startsWith(p)).sort().map(k=>({key:k,date:k.slice(2,12),...E[k]}));
 const START=()=>E['c-start']||{date:'2026-12-09',lb:188};
 const weights=()=>{const s=START(),w=byPre('w-').filter(x=>x.date>=s.date);return w.length&&w[0].date===s.date?w:[s,...w]};
@@ -251,15 +252,19 @@ function renderQEdit(){const L=qList();
  '<form class="form" id="qadd"><label class="grow">New quest<input id="qnew" class="wide" maxlength="50" placeholder="e.g. Walk while the agents run"></label><button type="submit">Add</button><button type="button" class="ghost" id="qreset">Reset to defaults</button></form>'}
 function saveQ(L){save('c-quests',{list:L})}
 
-function renderFood(){const td=today(),list=foodsOn(td),k=list.reduce((a,x)=>a+(+x.kcal||0),0),p=list.reduce((a,x)=>a+(+x.p||0),0),g=dayDate().getDay();
+function renderFood(){const td=fdDay(),list=foodsOn(td),k=list.reduce((a,x)=>a+(+x.kcal||0),0),p=list.reduce((a,x)=>a+(+x.p||0),0),g=parse(td).getDay(),past=fdOff>0;
  $('kcal').textContent=num(k);$('prot').textContent=num(p)+' g';
- $('kcalnote').textContent=g===3?'fast day: only dinner counts today':'of about 2,000 kcal';
+ $('kcalnote').textContent=g===3?(past?'fast day: only dinner counts':'fast day: only dinner counts today'):'of about 2,000 kcal';
  $('kbar').style.width=Math.min(100,k/KCAL*100)+'%';$('pbar').style.width=Math.min(100,p/PROT*100)+'%';
- $('fdhead').textContent=k>KCAL?'Food today: over, that\'s fine, tomorrow resets':'Food today';
+ $('fdhead').textContent=past?(fdOff===1?'Food yesterday':'Food on '+fmtD(parse(td))):k>KCAL?'Food today: over, that\'s fine, tomorrow resets':'Food today';
+ $('fdnext').disabled=!past;$('fdprev').disabled=fdOff>=90;
+ const d7=[6,5,4,3,2,1,0].map(o=>{const dk=ymd(addDays(dayDate(),-o)),L=foodsOn(dk);return{o,dk,n:L.length,k:L.reduce((a,x)=>a+(+x.kcal||0),0),p:L.reduce((a,x)=>a+(+x.p||0),0)}}),lg=d7.filter(x=>x.n);
+ $('fd7').innerHTML=d7.map(x=>'<button class="'+(x.o===fdOff?'on':'')+'" data-fdd="'+x.o+'" aria-label="'+fmtD(parse(x.dk))+': '+num(x.k)+' kcal"><span>'+(x.o===0?'Today':DN[parse(x.dk).getDay()])+'</span><span class="bar"><i class="'+(x.k>KCAL?'over':'')+'" style="height:'+Math.min(100,x.k/KCAL*100)+'%"></i></span><small>'+(x.n?(x.k>=1000?(Math.round(x.k/100)/10)+'k':num(x.k)):'–')+'</small></button>').join('');
+ $('fd7note').textContent=(past?'Anything you tap or log now goes on '+fmtD(parse(td))+'. ':'')+(lg.length?'Last 7 days: '+num(lg.reduce((a,x)=>a+x.k,0)/lg.length)+' kcal and '+num(lg.reduce((a,x)=>a+x.p,0)/lg.length)+' g protein a day ('+lg.length+' day'+(lg.length>1?'s':'')+' logged). Tap a day to see it.':'Tap a day to look back at what you ate.');
  const fav=[...((E['c-foods']&&E['c-foods'].list)||[]).map(x=>[x.n,x.k,x.p,x.t,1]),...FOODS];
  $('foods').innerHTML=fav.map((f,i)=>'<button class="fd'+(f[3]==='treat'?' treat':'')+'" data-food="'+i+'">'+esc(f[0])+'<small>'+num(f[1])+' kcal · '+num(f[2])+' g'+(f[4]?' · yours':'')+'</small></button>').join('');
  $('foods').dataset.n=fav.length;window.__fav=fav;
- $('flog').innerHTML=list.length?list.sort((a,b)=>a.key<b.key?-1:1).map(x=>'<li><span>'+esc(x.tm)+'</span><span class="nm">'+esc(x.name)+'</span><span>'+num(x.kcal)+' kcal</span><button class="x" data-del="'+esc(x.key)+'">Remove</button></li>').join(''):'<li><span class="nm note">Nothing logged yet today.</span></li>';
+ $('flog').innerHTML=list.length?list.sort((a,b)=>a.key<b.key?-1:1).map(x=>'<li><span>'+(String(x.tm).startsWith('-')?'added':esc(x.tm))+'</span><span class="nm">'+esc(x.name)+'</span><span>'+num(x.kcal)+' kcal</span><button class="x" data-del="'+esc(x.key)+'">Remove</button></li>').join(''):'<li><span class="nm note">'+(past?'Nothing logged on this day.':'Nothing logged yet today.')+'</span></li>';
  // weak spots
  const ws=weekStart(),days=[0,1,2,3,4,5,6].map(i=>ymd(addDays(ws,i))),wk=foods().filter(x=>days.includes(x.d));
  const sl=[['Before 5pm',x=>{const h=+x.tm.slice(0,2);return h>=5&&h<17}],['5pm–10pm',x=>{const h=+x.tm.slice(0,2);return h>=17&&h<22}],['10pm–1am',x=>{const h=+x.tm.slice(0,2);return h>=22||h<1}],['After 1am',x=>{const h=+x.tm.slice(0,2);return h>=1&&h<5}]];
@@ -314,7 +319,7 @@ function renderFast(){const fs=E['c-fast']&&E['c-fast'].start,h=fs?(Date.now()-f
 function render(){recordWins();const X=xp(),L=Math.floor(X/300);
  $('lvname').textContent=(L+1)+' · '+LVNAMES[Math.min(L,LVNAMES.length-1)];
  $('lvbar').style.width=(X%300)/3+'%';$('lvxp').textContent=X+' XP · '+(300-X%300)+' to next level';
- renderToday();renderFood();renderWeight();renderRun();renderAbs();renderFast();renderBday();renderLittle();renderCmp();drawMtn();drawW()}
+ renderToday();renderFood();renderWeight();renderRun();renderAbs();renderFast();renderBday();renderLittle();renderCmp();renderRecipes();drawMtn();drawW()}
 setInterval(()=>{if(E['c-fast']){renderFast();renderToday()}},30000);
 
 /* ---------- events ---------- */
@@ -326,6 +331,9 @@ document.addEventListener('click',e=>{
  const qd=e.target.closest('[data-qd]');if(qd){const [i,d]=qd.dataset.qd.split(':').map(Number),L=qList().map(x=>({...x,d:x.d.slice()})),k=L[i].d.indexOf(d);if(k>=0)L[i].d.splice(k,1);else L[i].d.push(d);return saveQ(L)}
  const qr=e.target.closest('[data-qr]');if(qr){const L=qList().slice();L.splice(+qr.dataset.qr,1);return saveQ(L)}
  const id=e.target.id;
+ if(id==='fdprev'&&fdOff<90){fdOff++;renderFood()}
+ if(id==='fdnext'&&fdOff>0){fdOff--;renderFood()}
+ const fdd=e.target.closest('[data-fdd]');if(fdd){fdOff=+fdd.dataset.fdd;renderFood()}
  if(id==='dToday'){qOff=0;renderToday()}
  if(id==='dYest'){qOff=1;renderToday()}
  if(id==='qeditBtn'){$('qedit').classList.toggle('hide');e.target.textContent=$('qedit').classList.contains('hide')?'Edit my quests':'Done editing';renderQEdit()}
@@ -347,8 +355,9 @@ document.addEventListener('submit',e=>{const f=e.target;
  if(f.id==='qadd'){e.preventDefault();const v=$('qnew').value.trim();if(!v)return;const L=qList().slice();L.push({id:'c'+Date.now(),t:v,d:[0,1,2,3,4,5,6]});saveQ(L);pop('Quest added')}
  if(f.id==='fat'){e.preventDefault();const [hh,mm]=$('ftime').value.split(':').map(Number);const d=new Date();d.setHours(hh,mm,0,0);if(d>new Date())d.setDate(d.getDate()-1);save('c-fast',{start:d.getTime()})}
 });
-function logFood(name,kcal,p,tag,src){const n=new Date(),k='n-'+today()+'-'+pad(n.getHours())+pad(n.getMinutes())+pad(n.getSeconds())+'-'+Math.floor(Math.random()*1e3);
- save(k,{d:today(),tm:pad(n.getHours())+':'+pad(n.getMinutes()),name:String(name).slice(0,60),kcal:Math.round(+kcal||0),p:Math.round(+p||0),tag:tag||'meal',...(src?{src}:{})});pop('Logged '+num(kcal)+' kcal')}
+function logFood(name,kcal,p,tag,src){const n=new Date(),dd=fdOff?fdDay():today(),k='n-'+dd+'-'+pad(n.getHours())+pad(n.getMinutes())+pad(n.getSeconds())+'-'+Math.floor(Math.random()*1e3);
+ if(fdOff)setTimeout(()=>pop('Logged to '+fmtD(parse(dd))),0);
+ save(k,{d:dd,tm:fdOff?'--:--':pad(n.getHours())+':'+pad(n.getMinutes()),name:String(name).slice(0,60),kcal:Math.round(+kcal||0),p:Math.round(+p||0),tag:tag||'meal',...(src?{src}:{})});pop('Logged '+num(kcal)+' kcal')}
 $('wform').addEventListener('submit',e=>{e.preventDefault();const s=+$('wst').value,l=+$('wlb').value||0,d=$('wdate').value||today();if(!s)return;
  const before=curLb(),v=s*14+l;save('w-'+d,{lb:v});const hit=MILES.filter(m=>v<=m.lb&&before>m.lb);pop(hit.length?'Flag reached: '+hit[hit.length-1].n+'!':'+10 XP');$('wlb').value=''});
 $('startform').addEventListener('submit',e=>{e.preventDefault();const s=+$('sst').value,l=+$('slb').value||0,d=$('sdate').value;if(!s||!d)return;save('c-start',{lb:s*14+l,date:d});$('startform').classList.add('hide')});
@@ -544,6 +553,7 @@ function littleGoals(){const td=today(),ws=weekStart(),wk=ymd(ws),K=[0,1,2,3,4,5
  G.push({id:'flate',tab:'food',per:'week',t:'3 nights with nothing after 10pm',c:past.filter(k=>fd(k).length&&!fd(k).some(late)).length,n:3});
  G.push({id:'fcal',tab:'food',per:'week',t:'2 logged days under 2,000 kcal',c:past.filter(k=>fd(k).length>=2&&kc(k)<KCAL).length,n:2});
  G.push({id:'fpick',tab:'food',per:'week',t:'Log the lighter option from the comparer',c:upto.filter(k=>dayT(k).includes('cmppick')).length,n:1});
+ G.push({id:'frec',tab:'food',per:'week',t:'Cook a fakeaway from the recipes',c:foods().filter(x=>K.includes(x.d)&&x.src==='rec').length,n:1});
  G.push({id:'fscan',tab:'food',per:'week',t:'Scan a barcode',c:foods().filter(x=>K.includes(x.d)&&x.src==='bc').length,n:1});
  // Weight
  const mon=K[0],wt=byPre('w-');let st=0,i=E['w-'+mon]?0:1;while(E['w-'+ymd(addDays(ws,-7*i))]){st++;i++}
@@ -586,6 +596,55 @@ function renderLittle(){const G=littleGoals(),wk=ymd(weekStart()),wins=Object.ke
  el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h3>Little wins</h3><span class="big2" style="font-size:34px">'+wins.length+'<span class="note" style="font-family:Barlow;font-size:14px;font-weight:500"> this week · '+total+' all time</span></span></div>'+
   G.filter(g=>g.tab==='today').map(lwRow).join('')+(near.length?'<p class="note" style="margin:10px 0 0">Nearly there on other tabs:</p>'+near.map(g=>'<a href="#'+g.tab+'" style="color:inherit;text-decoration:none">'+lwRow({...g,t:tabName[g.tab]+': '+g.t})+'</a>').join(''):'')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ltick]');if(b){const td=today();addTick(td,b.dataset.ltick);save('d-'+td,E['d-'+td])}});
+
+/* ---------- fakeaway recipes ---------- */
+let recCat='All',recOpen=null,lastRec=null;
+const recSaved=()=>(E['c-recipes']&&E['c-recipes'].list)||[];
+const recAll=()=>[...(window.RECIPES||[]),...recSaved().map(r=>({...r,cat:'Saved'}))];
+function recWas(r){if(r.wasN!=null)return{n:r.wasN,k:+r.wasK||0,p:0,items:[{n:r.wasN,k:+r.wasK||0,p:0,t:'take'}]};
+ const src=cmpSrc(),items=(r.was||[]).map(n=>src.find(s=>s.n===n)).filter(Boolean),cnt={};
+ (r.was||[]).forEach(n=>cnt[n]=(cnt[n]||0)+1);
+ return{n:Object.entries(cnt).map(([n,c])=>(c>1?c+' × ':'')+n.replace(' (average)','')).join(' + '),k:items.reduce((a,x)=>a+x.k,0),p:items.reduce((a,x)=>a+x.p,0),items}}
+function recBody(r,ai){const w=recWas(r),sv=w.k-r.k;
+ return '<div class="recbody"><p class="tip" style="margin:0">'+(r.serves>1?'Serves '+r.serves+'. Figures are per serving. ':'Serves 1. ')+(r.mins?r.mins+' minutes.':'')+'</p>'+
+  '<h3 style="margin-top:8px">You need</h3><ul class="tip">'+(r.ing||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+
+  '<h3>Method</h3><ol class="tip">'+(r.steps||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'+
+  (r.tip?'<p class="tip"><b>The big swap:</b> '+esc(r.tip)+'</p>':'')+
+  (sv>0?'<p class="tip">Make this in place of '+esc(w.n)+' once a week until your birthday and that\'s about <b>'+num(sv*Math.max(0,(parse(BDAY())-dayDate())/(7*864e5))/3500)+' lb</b>.</p>':'')+
+  '<div class="form">'+(ai?'<button type="button" data-reckeep="1">Keep this recipe</button>':'')+
+  '<button type="button" '+(ai?'class="ghost" ':'')+'data-reclog="'+esc(r.id)+'">I made it: log a serving</button>'+
+  '<button type="button" class="ghost" data-reccmp="'+esc(r.id)+'">Compare with the takeaway</button>'+
+  (ai?'':'<button type="button" class="ghost" data-recfav="'+esc(r.id)+'">Save as favourite</button>')+
+  (r.cat==='Saved'?'<button type="button" class="ghost" data-recdel="'+esc(r.id)+'">Remove</button>':'')+'</div></div>'}
+function recRow(r,ai){const w=recWas(r),sv=w.k-r.k,open=ai||recOpen===r.id;
+ return (ai?'<div class="rec open">':'<button class="rec'+(open?' open':'')+'" data-rec="'+esc(r.id)+'" aria-expanded="'+open+'">')+esc(r.n)+
+  '<small>Instead of '+esc(w.n)+(w.k?' ('+num(w.k)+' kcal)':'')+'</small>'+
+  '<small>'+num(r.k)+' kcal · '+num(r.p)+' g protein'+(r.mins?' · '+r.mins+' min':'')+(sv>0?' · <span class="save">saves '+num(sv)+' kcal</span>':'')+'</small>'+(ai?'</div>':'</button>')+(open?recBody(r,ai):'')}
+function renderRecipes(){if(!$('reccard'))return;const all=recAll(),cats=['All',...new Set(all.map(r=>r.cat))];if(!cats.includes(recCat))recCat='All';
+ $('reccats').innerHTML=cats.map(c=>'<button class="dchip'+(c===recCat?' on':'')+'" data-reccat="'+esc(c)+'">'+esc(c)+'</button>').join('');
+ const list=all.filter(r=>recCat==='All'||r.cat===recCat);
+ $('reclist').innerHTML=list.map(r=>recRow(r)).join('')||'<p class="tip">No recipes here yet.</p>';
+ $('recai').innerHTML=lastRec?recRow(lastRec,true):''}
+const recFind=id=>lastRec&&lastRec.id===id?lastRec:recAll().find(r=>r.id===id);
+document.addEventListener('click',e=>{
+ const c=e.target.closest('[data-reccat]');if(c){recCat=c.dataset.reccat;recOpen=null;renderRecipes();return}
+ const o=e.target.closest('[data-rec]');if(o){recOpen=recOpen===o.dataset.rec?null:o.dataset.rec;renderRecipes();return}
+ const l=e.target.closest('[data-reclog]');if(l){const r=recFind(l.dataset.reclog);if(r)logFood(r.n,r.k,r.p,'meal','rec');return}
+ const f=e.target.closest('[data-recfav]');if(f){const r=recFind(f.dataset.recfav),L=((E['c-foods']&&E['c-foods'].list)||[]).slice();if(r&&!L.some(x=>x.n===r.n)){L.unshift({n:r.n,k:r.k,p:r.p,t:'meal'});save('c-foods',{list:L})}pop('In your favourites');return}
+ const m=e.target.closest('[data-reccmp]');if(m){const r=recFind(m.dataset.reccmp);if(!r)return;cmp={act:1,name:'Fakeaway',plates:[recWas(r).items,[{n:r.n,k:r.k,p:r.p,t:'meal'}],[]]};wr(CMPK,cmp);renderCmp();$('cmpcard').scrollIntoView({behavior:'smooth',block:'start'});return}
+ const k=e.target.closest('[data-reckeep]');if(k&&lastRec){const L=recSaved().slice(),r={...lastRec};delete r.cat;L.unshift(r);lastRec=null;recCat='Saved';recOpen=r.id;save('c-recipes',{list:L.slice(0,40)});pop('Recipe kept');return}
+ const d=e.target.closest('[data-recdel]');if(d){save('c-recipes',{list:recSaved().filter(r=>r.id!==d.dataset.recdel)});return}
+});
+$('recform').addEventListener('submit',async e=>{e.preventDefault();const t=$('recq').value.trim();
+ if(!syncOn()){$('recmsg').textContent='Set up your helper in Settings first (the gear, top right).';return}
+ if(!t){$('recmsg').textContent='Say what you fancy first.';return}
+ $('recgo').disabled=true;$('recmsg').textContent='Writing a recipe… this takes about 20 seconds.';lastRec=null;renderRecipes();
+ try{const v=await api('/recipe',{method:'POST',body:JSON.stringify({text:t})});if(!isFinite(+v.kcal))throw new Error('No recipe came back.');
+  lastRec={id:'ai'+Date.now(),cat:'Claude',n:String(v.name||t).slice(0,60),wasN:String(v.replaces||t).slice(0,80),wasK:Math.round(+v.replaces_kcal||0),k:Math.round(+v.kcal||0),p:Math.round(+v.protein_g||0),mins:Math.round(+v.mins||0),serves:Math.max(1,Math.round(+v.serves||1)),ing:(v.ingredients||[]).slice(0,20).map(String),steps:(v.steps||[]).slice(0,10).map(String),tip:String(v.tip||'')};
+  $('recmsg').textContent='';$('recq').value='';renderRecipes()}
+ catch(err){$('recmsg').textContent=err.message||'Could not get a recipe.'}
+ finally{$('recgo').disabled=false}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&fdOff){fdOff=0;renderFood()}});
 
 /* ---------- views ---------- */
 const VIEWS=['today','food','weight','run','abs','fast','settings'];
