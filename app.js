@@ -14,7 +14,6 @@ const num=n=>Math.round(n).toLocaleString('en-GB');
 const GOAL=168, RUN0={date:'2026-12-09',km:4.0}, HEIGHT_M=1.753, KCAL=2000, PROT=130;
 const MILES=[{lb:186,n:'13st 4lb'},{lb:181,n:'Out of the 13s'},{lb:178,n:'12st 10lb'},{lb:175,n:'12st 7lb'},{lb:171,n:'12st 3lb'},{lb:168,n:'12 stone'}];
 const LEVELS=[
- {n:'Plank base',h:'Forearm plank 3 × 30 seconds, glutes squeezed.',r:'3 × 30 s'},
  {n:'Wall stop, knees',h:'Kneel facing a wall about an arm and a half away. Roll until the wheel taps the wall, come back. 3 × 8.',r:'3 × 8'},
  {n:'Full knee rollout',h:'On your knees, no wall: roll as far as you can with a flat back. 3 × 10.',r:'3 × 10'},
  {n:'Knee rollout with pause',h:'Hold 2 seconds at the far point. 3 × 8.',r:'3 × 8'},
@@ -27,7 +26,6 @@ const LEVELS=[
  {n:'The egg hop',h:'Roll out, lift and hop the wheel over a line of eggs and back without touching one. Start with plastic eggs.',r:'Clear the eggs',boss:1}
 ];
 const LSTEPS=[
- ['3 × 15 s','3 × 20 s','3 × 25 s','3 × 30 s','Two sessions in a row at 3 × 30 s = passed'],
  ['3 × 4 to the wall','3 × 6','3 × 8','3 × 8, slow on the way back','Two sessions in a row like that = passed'],
  ['3 × 10, nearly to the bottom','3 × 10 where one rep each set goes all the way flat','3 × 10 with the last 3 reps of each set flat','3 × 10, every rep flat','Two sessions in a row like that = passed'],
  ['3 × 5 with the 2-second pause','3 × 6','3 × 7','3 × 8','Two clean sessions at 3 × 8 = passed'],
@@ -91,6 +89,8 @@ const dayDoc=d=>E['d-'+d]||{};
 const dayT=d=>dayDoc(d).t||[];
 const curLb=()=>{const w=weights();return w[w.length-1].lb};
 const abLv=()=>(E['c-ab']&&E['c-ab'].lv)||0;
+function migrateAb(){const c=E['c-ab'];if(c&&c.v===2)return;const old=(c&&c.lv)||0,s={};if(c&&c.s)for(const k in c.s)if(+k>=1)s[+k-1]=c.s[k];
+ const lv=old<=2?1:old-1;if(old<=2)s[1]=Math.max(s[1]||0,1);put('c-ab',{lv,s,v:2});keepLocal()}
 const sleepI=()=>(E['c-sleep']&&E['c-sleep'].i)||0;
 const maxRun=()=>Math.max(...runs().map(r=>r.km));
 const nextRun=()=>Math.min(5,Math.round((maxRun()+0.1)*10)/10);
@@ -228,7 +228,7 @@ function badges(){const r=maxRun(),lb=curLb(),f=byPre('f-').length,ab=abLv(),day
  ['Fast finisher','First 24h fast',f>=1],['Fasting regular','10 fasts done',f>=10],['Smart order','KFC swap ×3',has('kfc2')>=3],['Half-time','Save half the pizza ×4',has('halfpz')>=4],
  ['Food logger','20 foods logged',foods().length>=20],['Step up','7-day average 6,000',steps7()>=6000],['Night owl tamed','Sleep target moved on',sleepI()>=1],['Tape measure','First waist logged',byPre('x-').length>=1],
  ['13st 4lb','First flag',lb<=186],['Out of the 13s','12st 13lb',lb<=181],['12st 7lb','Nearly there',lb<=175],['12 stone','Summit',lb<=GOAL],
- ['Full knee roll','Ab level 3',ab>=2],['On your feet','Ab level 6',ab>=5],['Standing roll','The big one',ab>=8],['Egg hopper','Like the 70-year-old',ab>=10&&byPre('a-').some(x=>x.lv===10)],
+ ['Knee roll, paused','Pass the full knee rollout',ab>=2],['On your feet','Roller level 5',ab>=4],['Standing roll','The big one',ab>=7],['Egg hopper','Like the 70-year-old',((E['c-ab']&&E['c-ab'].s)||{})[9]>=5],
  ['Little and often','25 little wins',byPre('g-').length>=25],['Hundred club','100 little wins',byPre('g-').length>=100]]}
 
 function renderToday(){
@@ -268,7 +268,7 @@ function renderToday(){
  $('targets').innerHTML=targets().slice(0,3).map(x=>'<a href="#'+x.tab+'"'+(x.go?' data-go="'+x.go+'"':'')+' style="color:inherit;text-decoration:none"><div class="tg"><span><b>'+esc(x.a)+':</b> '+esc(x.t)+'</span><small>'+esc(x.n)+'</small><div class="meter"><i style="width:'+Math.max(4,x.p*100)+'%"></i></div></div></a>').join('')+
   (sleepHits7()>=5&&sleepI()<SLEEP.length-1?'<div class="form"><button class="orng" id="sleepup">Sleep target hit: move to '+SLEEP[sleepI()+1][0]+'</button></div>':'');
  const lb=curLb(),S0=START().lb;
- const wf=Math.max(0,Math.min(100,(S0-lb)/(S0-GOAL)*100)),rf=Math.max(0,Math.min(100,(maxRun()-4)*100)),af=Math.min(100,abLv()/8*100);
+ const wf=Math.max(0,Math.min(100,(S0-lb)/(S0-GOAL)*100)),rf=Math.max(0,Math.min(100,(maxRun()-4)*100)),af=Math.min(100,abLv()/7*100);
  $('tri').innerHTML=[['12 stone',st(lb),Math.max(0,Math.round((lb-GOAL)*2)/2)+' lb to go',wf],['5k on the treadmill',maxRun().toFixed(1)+' km',left>0?'Next: '+nextRun().toFixed(1)+' km':'Done! Now the gym ladder',rf],['Standing ab roll','Level '+(abLv()+1),LEVELS[abLv()].n,af]]
   .map(x=>'<div class="stat"><small>'+x[0]+'</small><div class="big">'+x[1]+'</div><div class="meter"><i style="width:'+x[3]+'%"></i></div><small>'+esc(x[2])+'</small></div>').join('');
  {const B=badges();$('trophyh').textContent='Trophies: '+B.filter(b=>b[2]).length+' of '+B.length}
@@ -328,10 +328,10 @@ function renderRun(){const r=runs(),nr=nextRun(),left=Math.round((5-maxRun())*10
 }
 function renderAbs(){const al=abLv(),ss=byPre('a-');
  const L=LEVELS[al],n=Math.min(abSt(),L.st.length);
- $('abintro').textContent='Level '+(al+1)+' of 11: '+L.n+'. '+(n>=L.st.length?'Every step done.':'Step '+(n+1)+' of '+L.st.length+'.')+' Five sessions a week on your run days, up to 3 slow sets each.';
+ $('abintro').textContent='Level '+(al+1)+' of '+LEVELS.length+': '+L.n+'. '+(n>=L.st.length?'Every step done.':'Step '+(n+1)+' of '+L.st.length+'.')+' Five sessions a week on your run days, up to 3 slow sets each.';
  $('absteps').innerHTML='<h3 style="margin-top:12px">Steps at this level</h3><p class="note">Tick them in order. The last one passes the level.</p>'+L.st.map((t,i)=>{const done=i<n,ok=done||i===n;return '<div class="q'+(done?' done':'')+(ok?'':' locked')+'" role="checkbox" tabindex="0" aria-checked="'+done+'" data-abst="'+i+'"><span class="box">'+(done?'✓':'')+'</span><span><div class="qt">'+esc(t)+'</div></span><span class="xp">+'+(i===L.st.length-1?60:10)+'</span></div>'}).join('');
  renderCore();
- $('abbar').style.width=Math.min(100,al/8*100)+'%';
+ $('abbar').style.width=Math.min(100,al/7*100)+'%';
  $('acap').textContent='Cap: 3 slow sets. Quality beats volume and protects the shoulder.';
  $('alist').innerHTML=ss.length?[...ss].reverse().slice(0,8).map(x=>'<li><span>'+fmtD(parse(x.date))+'</span><span class="nm">'+(x.alt?'Dead bugs (shoulder day)':'L'+(x.lv+1)+' · '+x.sets+' × '+x.reps)+'</span><button class="x" data-del="'+x.key+'">Remove</button></li>').join(''):'<li><span class="nm note">No sessions logged yet. Try "Where do I start?" first.</span></li>';
  $('levels').innerHTML=LEVELS.map((l,i)=>'<div class="lv'+(i<al?' past':i===al?' cur':'')+(l.boss?' boss':'')+'"><span class="n">'+(l.boss?'★':i+1)+'</span><div><h3>'+l.n+(i===al?' · you are here':'')+'</h3><p>'+l.h+'</p></div></div>').join('');
@@ -349,7 +349,7 @@ function renderFast(){fastMilestones();const b=bodyClock(),fs=E['c-fast']&&E['c-
 }
 function fastStreak(){const S=new Set(byPre('f-').map(x=>ymd(weekStart(parse(x.date))))),ws=weekStart();let n=0,j=S.has(ymd(ws))?0:1;while(S.has(ymd(addDays(ws,-7*j)))){n++;j++}return n}
 function kitStreak(){let n=0,d=dayDate();if(!dayT(ymd(d)).includes('kitchen'))d=addDays(d,-1);for(let i=0;i<400;i++){if(d.getDay()===3){d=addDays(d,-1);continue}if(!dayT(ymd(d)).includes('kitchen'))break;n++;d=addDays(d,-1)}return n}
-function render(){recordWins();const X=xp(),L=Math.floor(X/300);
+function render(){migrateAb();recordWins();const X=xp(),L=Math.floor(X/300);
  $('lvname').textContent=(L+1)+' · '+LVNAMES[Math.min(L,LVNAMES.length-1)];
  $('lvbar').style.width=(X%300)/3+'%';$('lvxp').textContent=X+' XP · '+(300-X%300)+' to next level';
  renderToday();renderFood();renderWeight();renderRun();renderAbs();renderFast();renderBday();renderLittle();renderCmp();renderRecipes();renderBack();renderCrave();renderBrk();renderComfy();applyFold();drawMtn();drawW()}
@@ -403,7 +403,7 @@ $('stform').addEventListener('submit',e=>{e.preventDefault();const v=+$('steps')
 $('aform').addEventListener('submit',e=>{e.preventDefault();const s=Math.min(3,+$('asets').value||3),r=+$('areps').value;if(!r)return;const td=today();
  put('a-'+td+'-'+Date.now(),{lv:abLv(),sets:s,reps:r});addTick(td,'abs');save('d-'+td,E['d-'+td]);pop(s*r>45?'Logged. Ease off: quality over volume':'+15 XP');$('areps').value=''});
 $('pform').addEventListener('submit',e=>{e.preventDefault();const a=+$('p1').value,b=+$('p2').value,sh=+$('p3').value;
- let lv=a===0?1:a===1?(b>=1?2:1):(b===2?3:b===1?2:1);if(sh)lv=Math.min(lv,1);
+ let lv=a===0?0:a===1?(b>=1?1:0):(b===2?2:b===1?1:0);if(sh)lv=Math.min(lv,0);
  $('pres').textContent='Start at level '+(lv+1)+': '+LEVELS[lv].n+'.'+(sh?' Shoulder sore, so start gentle with the wall stop and get your PT to check it.':' Two clean sessions there and move up.');
  abSave({lv});});
 $('favform').addEventListener('submit',e=>{e.preventDefault();const n=$('fvn').value.trim(),k=+$('fvk').value,p=+$('fvp').value||0;if(!n||!k)return;
@@ -526,7 +526,7 @@ function renderBday(){if(!$('bday'))return;const bd=parse(BDAY()),days=Math.roun
  const rows=[
   ['12 stone',lb<=GOAL?'done':need<=1.25?'on track':need<=1.75?'push':'stretch',lb<=GOAL?'Reached!':(Math.round(need*10)/10)+' lb a week from here'],
   ['5k run',maxRun()>=5?'done':fk&&fk<=bd?'on track':'push',maxRun()>=5?'Done!':fk?'Due '+fmtD(fk):'Keep logging runs'],
-  ['Ab roller: standing to the wall',al>=5?'done':'on track',al>=5?'Done! Full standing roll later in 2027':'Level '+(al+1)+' now, level 6 by the big day'],
+  ['Ab roller: on your feet',al>=4?'done':'step by step',al>=4?'Done! Standing to the wall':'Level '+(al+1)+' now, one small step at a time'],
   ['Waist under 36 in',lastX&&lastX<36?'done':xs.length?'on track':'push',xs.length?'Now '+lastX+' in':'Measure on Monday'],
   ['Steps: 8,000 a day average',s7>=8000?'done':s7>=6000?'on track':'push',s7?num(s7)+' now':'Log steps on Today'],
   ['16 fasts done',fc>=16?'done':'on track',fc+' so far, one a week gets there']];
@@ -756,7 +756,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-bk]');if(!
  doc.t=t;save('d-'+td,doc)});
 
 /* ---------- foldable cards ---------- */
-const FOLDK='summit12-fold',FOLD_DEF={trophycard:1,worthcard:1};
+const FOLDK='summit12-fold',FOLD_DEF={trophycard:1,worthcard:1,placecard:1};
 let fold=rd(FOLDK)||{};
 function cardKey(c){if(c.id)return c.id;const v=c.closest('section.view');return (v?v.id:'x')+':'+[...(v||document).querySelectorAll('.card')].indexOf(c)}
 function applyFold(){document.querySelectorAll('section.view .card').forEach(c=>{

@@ -1,8 +1,13 @@
 // App version and changelog. When you release an update:
 //  1. add a new entry at the top of CHANGELOG and change APP_VERSION to match,
 //  2. put the same number in version.json, in sw.js (VERSION) and after each ?v= in index.html.
-window.APP_VERSION = '1.3.0';
+window.APP_VERSION = '1.3.1';
 window.CHANGELOG = [
+ ['1.3.1', '9 Dec 2026', [
+  'Abs: plank is no longer a roller level (it has its own card), so the roller starts at the wall stop',
+  'Abs: you start on the full knee rollout with step 1 ticked',
+  'Fixed the bottom bar: Fast no longer slides off the right on the Fast tab'
+ ]],
  ['1.3.0', '9 Dec 2026', [
   'Abs: every roller level is split into 5 small steps you tick in order; the last one passes the level',
   'Abs: plank on run days, 5 seconds longer each week you do 3 of them',
