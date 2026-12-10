@@ -234,7 +234,7 @@ function badges(){const r=maxRun(),lb=curLb(),f=byPre('f-').length,ab=abLv(),day
 function renderToday(){
  const now=dayDate(),td=today(),g=now.getDay(),qd=qDate(),qk=ymd(qd),qg=qd.getDay();
  const hs={0:'Sunday: pizza and NFL day',1:'Monday: weigh-in and waist day',2:'Tuesday: yoga, then the fast starts after dinner',3:'Wednesday: fast day, dinner is the finish line',4:'Thursday: PT day, legs off the treadmill',5:'Friday: run day',6:'Saturday: run day'};
- $('hsub').textContent=fmtD(now)+' · '+hs[g];
+ {const rn=new Date();$('hsub').textContent=rn.getHours()<5?fmtD(rn)+' · still counts as '+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][g]+' until 5am':fmtD(now)+' · '+hs[g]}
  const ws=weekStart(),tags=['','Yoga','Fast','PT','','','Pizza'],sv=saverOf(ws);
  $('week').innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=addDays(ws,i),k=ymd(d),n=dayT(k).filter(x=>!NOTQ.includes(x)).length,gd=goodDay(k);
   return '<div class="day'+(k===td?' now':'')+(gd?' won':(sv===k?' saved':''))+'"><b>'+DN[d.getDay()]+'</b>'+(tags[i]||'&nbsp;')+'<br>'+(sv===k&&!gd?'saved':n+'✓')+'</div>'}).join('');

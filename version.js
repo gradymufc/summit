@@ -7,7 +7,8 @@ window.CHANGELOG = [
   'Abs: a Today list at the top: shoulder warm-up, roller session, plank and balance',
   'Abs: tap Done it cleanly after a session to tick the step; two clean sessions on the last step pass the level',
   'Abs: a Level passed card when you pass, and pass dates in the level list',
-  'Fast: a Today list at the top for each day, with fast-day milestones ticking themselves'
+  'Fast: a Today list at the top for each day, with fast-day milestones ticking themselves',
+  'After midnight the header shows the real date and says the day still counts until 5am'
  ]],
  ['1.3.1', '9 Dec 2026', [
   'Abs: plank is no longer a roller level (it has its own card), so the roller starts at the wall stop',
