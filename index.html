@@ -147,6 +147,15 @@ input[type=file]{padding:8px 0;border:0;background:transparent;width:100%}
 .mchip{font-size:13px;padding:4px 10px;border-radius:99px;border:1.5px solid var(--line);color:var(--mut)}
 .mchip.on{background:var(--blue);border-color:var(--blue);color:var(--onb);font-weight:700}
 .q.locked{opacity:.45;cursor:default}
+.q.auto{cursor:default}
+.cele{background:var(--blue);color:var(--onb);border-radius:18px;padding:16px 18px}
+.cele .celet{font:800 34px/1.1 "Barlow Condensed"}
+.cele p{margin:6px 0}
+.cele button.orng{background:var(--deep);color:#fff;border-color:var(--deep)}
+.q.cur .qt{color:var(--bt)}
+.abses{padding:10px 4px;border-bottom:1px solid var(--line)}
+.abses .qt{font-weight:600}.abses .qs{font-size:14px;color:var(--mut)}
+.abses .form{margin-top:8px}
 .q.sm{min-height:44px;padding:6px 2px}
 .q.sm .box{width:24px;height:24px;border-radius:7px}
 .balgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
@@ -515,17 +524,18 @@ nav a.on{color:var(--bt)}
  <section class="view" id="v-abs">
   <div class="grid two">
    <div class="stackgap">
+    <div id="abcele"></div>
+    <div class="card" id="abtoday"><h2 id="abtodayh">Today</h2><div id="abticks"></div></div>
     <div class="card">
      <h2>Ab roller: road to the standing roll</h2>
      <p class="tip" id="abintro"></p>
      <div class="meter"><i id="abbar"></i></div>
      <div id="absteps"></div>
-     <h3 style="margin-top:12px">Log a roller session</h3>
+     <h3 style="margin-top:12px">Count your reps (optional)</h3><p class="note">For the "one more rep than last time" win.</p>
      <form class="form" id="aform">
       <label>Sets<input type="number" id="asets" min="1" max="3" value="3" inputmode="numeric"></label>
       <label>Reps per set<input type="number" id="areps" min="1" max="30" inputmode="numeric"></label>
       <button type="submit">Save +15</button>
-      <button type="button" class="ghost" id="aalt">Shoulder sore: did dead bugs +15</button>
      </form>
      <p class="note" id="acap"></p>
      <div class="form"><button class="orng" id="abup">I passed this level</button><button class="ghost" id="abdown">Back a level</button></div>
@@ -567,6 +577,7 @@ nav a.on{color:var(--bt)}
  <section class="view" id="v-fast">
   <div class="grid two">
    <div class="stackgap">
+    <div class="card" id="fasttoday"><h2 id="ftodayh">Today</h2><div id="fticks"></div></div>
     <div class="card">
      <h2 id="fhead">Fast timer</h2>
      <div class="ring" id="ring"></div>
@@ -663,9 +674,9 @@ window.forceUpdate=async function(){try{if(navigator.serviceWorker){const r=awai
 window.showBanner=function(h){var b=document.getElementById('banner');if(b){b.innerHTML=h;b.classList.remove('hide')}};
 window.addEventListener('error',function(e){showBanner('Something went wrong: '+String(e.message||'unknown error').replace(/[<&]/g,'')+(e.filename?' ('+e.filename.split('/').pop().split('?')[0]+', line '+e.lineno+')':'')+'. <button type="button" onclick="forceUpdate()">Reload the app</button>')});
 </script>
-<script src="version.js?v=1.3.1"></script>
-<script src="menus.js?v=1.3.1"></script>
-<script src="recipes.js?v=1.3.1"></script>
-<script src="app.js?v=1.3.1"></script>
+<script src="version.js?v=1.3.2"></script>
+<script src="menus.js?v=1.3.2"></script>
+<script src="recipes.js?v=1.3.2"></script>
+<script src="app.js?v=1.3.2"></script>
 </body>
 </html>

@@ -1,8 +1,14 @@
 // App version and changelog. When you release an update:
 //  1. add a new entry at the top of CHANGELOG and change APP_VERSION to match,
 //  2. put the same number in version.json, in sw.js (VERSION) and after each ?v= in index.html.
-window.APP_VERSION = '1.3.1';
+window.APP_VERSION = '1.3.2';
 window.CHANGELOG = [
+ ['1.3.2', '9 Dec 2026', [
+  'Abs: a Today list at the top: shoulder warm-up, roller session, plank and balance',
+  'Abs: tap Done it cleanly after a session to tick the step; two clean sessions on the last step pass the level',
+  'Abs: a Level passed card when you pass, and pass dates in the level list',
+  'Fast: a Today list at the top for each day, with fast-day milestones ticking themselves'
+ ]],
  ['1.3.1', '9 Dec 2026', [
   'Abs: plank is no longer a roller level (it has its own card), so the roller starts at the wall stop',
   'Abs: you start on the full knee rollout with step 1 ticked',

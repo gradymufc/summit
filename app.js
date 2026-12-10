@@ -326,15 +326,16 @@ function renderRun(){const r=runs(),nr=nextRun(),left=Math.round((5-maxRun())*10
  const dn=(E['c-rgoals']&&E['c-rgoals'].done)||[];
  $('rgoals').innerHTML=RGOALS.map(g=>{const on=dn.includes(g[0]);return '<div class="q'+(on?' done':'')+'" role="checkbox" tabindex="0" aria-checked="'+on+'" data-rg="'+g[0]+'"><span class="box">'+(on?'✓':'')+'</span><span class="qt">'+g[1]+'</span><span class="xp">+40</span></div>'}).join('');
 }
-function renderAbs(){const al=abLv(),ss=byPre('a-');
+function renderAbs(){const al=abLv(),ss=byPre('a-'),CA=E['c-ab']||{},PD=CA.passed||{};
+ {const c=CA.cele;$('abcele').innerHTML=c!=null&&LEVELS[c]?'<div class="cele"><div class="celet">★ Level '+(c+1)+' passed</div><p><b>'+esc(LEVELS[c].n)+'</b> done'+(PD[c]?' on '+fmtD(parse(PD[c])):'')+'. +60 XP.</p>'+(LEVELS[c+1]?'<p>Now on <b>Level '+(c+2)+': '+esc(LEVELS[c+1].n)+'</b>. First step: '+esc(LEVELS[c+1].st[0])+'.</p>':'<p>That was the egg hop. Every level cleared!</p>')+'<div class="form"><button class="orng" id="celeok" type="button">Brilliant</button></div></div>':''}
  const L=LEVELS[al],n=Math.min(abSt(),L.st.length);
  $('abintro').textContent='Level '+(al+1)+' of '+LEVELS.length+': '+L.n+'. '+(n>=L.st.length?'Every step done.':'Step '+(n+1)+' of '+L.st.length+'.')+' Five sessions a week on your run days, up to 3 slow sets each.';
- $('absteps').innerHTML='<h3 style="margin-top:12px">Steps at this level</h3><p class="note">Tick them in order. The last one passes the level.</p>'+L.st.map((t,i)=>{const done=i<n,ok=done||i===n;return '<div class="q'+(done?' done':'')+(ok?'':' locked')+'" role="checkbox" tabindex="0" aria-checked="'+done+'" data-abst="'+i+'"><span class="box">'+(done?'✓':'')+'</span><span><div class="qt">'+esc(t)+'</div></span><span class="xp">+'+(i===L.st.length-1?60:10)+'</span></div>'}).join('');
- renderCore();
+ $('absteps').innerHTML='<h3 style="margin-top:12px">Steps at this level</h3><p class="note">Each session, tap <b>Done it cleanly</b> in Today\'s list when you hit the step. That ticks it here and moves you on. The last step needs two clean sessions in a row; the second one passes the level and you\'ll see a Level passed card.</p>'+L.st.map((t,i)=>{const done=i<n,ok=done||i===n;return '<div class="q auto'+(done?' done':'')+(ok?'':' locked')+(i===n?' cur':'')+'"><span class="box">'+(done?'✓':'')+'</span><span><div class="qt">'+esc(t)+'</div></span><span class="xp">+'+(i===L.st.length-1?60:10)+'</span></div>'}).join('');
+ renderCore();renderAbTicks();
  $('abbar').style.width=Math.min(100,al/7*100)+'%';
  $('acap').textContent='Cap: 3 slow sets. Quality beats volume and protects the shoulder.';
- $('alist').innerHTML=ss.length?[...ss].reverse().slice(0,8).map(x=>'<li><span>'+fmtD(parse(x.date))+'</span><span class="nm">'+(x.alt?'Dead bugs (shoulder day)':'L'+(x.lv+1)+' · '+x.sets+' × '+x.reps)+'</span><button class="x" data-del="'+x.key+'">Remove</button></li>').join(''):'<li><span class="nm note">No sessions logged yet. Try "Where do I start?" first.</span></li>';
- $('levels').innerHTML=LEVELS.map((l,i)=>'<div class="lv'+(i<al?' past':i===al?' cur':'')+(l.boss?' boss':'')+'"><span class="n">'+(l.boss?'★':i+1)+'</span><div><h3>'+l.n+(i===al?' · you are here':'')+'</h3><p>'+l.h+'</p></div></div>').join('');
+ $('alist').innerHTML=ss.length?'<li><b>Recent sessions</b></li>'+[...ss].reverse().slice(0,8).map(x=>'<li><span>'+fmtD(parse(x.date))+'</span><span class="nm">'+(x.alt?'Dead bugs (shoulder day)':x.stt!=null?'L'+(x.lv+1)+' · '+(x.clean?'clean: ':'sets: ')+x.stt:'L'+(x.lv+1)+' · '+x.sets+' × '+x.reps)+'</span><button class="x" data-del="'+x.key+'">Remove</button></li>').join(''):'<li><span class="nm note">No sessions yet. Log today\'s in the list at the top.</span></li>';
+ $('levels').innerHTML=LEVELS.map((l,i)=>'<div class="lv'+(i<al?' past':i===al?' cur':'')+(l.boss?' boss':'')+'"><span class="n">'+(l.boss?'★':i+1)+'</span><div><h3>'+l.n+(i===al?' · you are here':i<al?' · passed'+(PD[i]?' '+fmtD(parse(PD[i])):''):'')+'</h3><p>'+l.h+'</p></div></div>').join('');
 }
 function renderFast(){fastMilestones();const b=bodyClock(),fs=E['c-fast']&&E['c-fast'].start,h=b.h,p=Math.min(1,h/b.goal),C=2*Math.PI*45;
  $('ring').innerHTML='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="50" cy="50" r="45" fill="none" stroke="var(--or)" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+(C*p)+' '+C+'" transform="rotate(-90 50 50)"/></svg><div><div class="big">'+Math.floor(h)+':'+pad(Math.floor(h%1*60))+'</div><small>'+(fs?(h<24?'Dinner at '+fmtT(fs+864e5):'24 hours done!'):'since you last ate')+'</small></div>';
@@ -352,7 +353,7 @@ function kitStreak(){let n=0,d=dayDate();if(!dayT(ymd(d)).includes('kitchen'))d=
 function render(){migrateAb();recordWins();const X=xp(),L=Math.floor(X/300);
  $('lvname').textContent=(L+1)+' · '+LVNAMES[Math.min(L,LVNAMES.length-1)];
  $('lvbar').style.width=(X%300)/3+'%';$('lvxp').textContent=X+' XP · '+(300-X%300)+' to next level';
- renderToday();renderFood();renderWeight();renderRun();renderAbs();renderFast();renderBday();renderLittle();renderCmp();renderRecipes();renderBack();renderCrave();renderBrk();renderComfy();applyFold();drawMtn();drawW()}
+ renderToday();renderFood();renderWeight();renderRun();renderAbs();renderFast();renderBday();renderLittle();renderCmp();renderRecipes();renderBack();renderFastTicks();renderCrave();renderBrk();renderComfy();applyFold();drawMtn();drawW()}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
@@ -374,12 +375,12 @@ document.addEventListener('click',e=>{
  if(id==='qreset')save('c-quests',null);
  if(id==='saver'){const ws=weekStart(),td=today(),cand=[0,1,2,3,4,5,6].map(i=>ymd(addDays(ws,i))).filter(k=>k<=td&&!goodDay(k)).pop();if(cand){save('s-'+ymd(ws),{d:cand});pop('Streak saved')}}
  if(id==='sleepup'&&sleepI()<SLEEP.length-1){save('c-sleep',{i:sleepI()+1});pop('New sleep target +60 XP')}
- if(id==='fnow')save('c-fast',{start:Date.now()});
+ if(id==='fnow'){if(dayDate().getDay()===2)addTick(today(),'tuedin');save('c-fast',{start:Date.now()})}
  if(id==='fcancel')save('c-fast',null);
- if(id==='fend'){const fs=E['c-fast'].start,h=(Date.now()-fs)/36e5;if(h>=16){put('f-'+today(),{h:Math.round(h*10)/10,s:fs});pop('Fast done +40 XP')}put('c-after',{end:Date.now()});save('c-fast',null)}
- if(id==='abup'&&abLv()<LEVELS.length-1){abSave({lv:abLv()+1});pop('Level up! +50 XP')}
+ if(id==='fend'){const fs=E['c-fast'].start,h=(Date.now()-fs)/36e5;if(h>=16){put('f-'+today(),{h:Math.round(h*10)/10,s:fs});if(h>=20)addTick(today(),'fast');put('d-'+today(),E['d-'+today()]||{});pop('Fast done +40 XP')}put('c-after',{end:Date.now()});save('c-fast',null)}
+ if(id==='abup'&&abLv()<LEVELS.length-1){abSave({lv:abLv()+1,passed:{...((E['c-ab']&&E['c-ab'].passed)||{}),[abLv()]:today()},cele:abLv()});pop('Level up! +50 XP')}
  if(id==='abdown'&&abLv()>0)abSave({lv:abLv()-1});
- if(id==='aalt'){const td=today();put('a-'+td+'-'+Date.now(),{lv:abLv(),alt:1});addTick(td,'abs');save('d-'+td,E['d-'+td]);pop('+15 XP')}
+ if(id==='aalt'){abSession('alt');pop('+15 XP')}
  if(id==='startedit'){$('startform').classList.toggle('hide');const s=START();$('sst').value=Math.floor(s.lb/14);$('slb').value=s.lb%14;$('sdate').value=s.date}
  if(id==='askgo')ask();
 });
@@ -387,7 +388,7 @@ document.addEventListener('keydown',e=>{const q=e.target.closest&&e.target.close
 document.addEventListener('change',e=>{const n=e.target.dataset&&e.target.dataset.qn;if(n!=null){const L=qList().map(x=>({...x}));const v=e.target.value.trim();if(v)L[+n].t=v;else delete L[+n].t;saveQ(L)}});
 document.addEventListener('submit',e=>{const f=e.target;
  if(f.id==='qadd'){e.preventDefault();const v=$('qnew').value.trim();if(!v)return;const L=qList().slice();L.push({id:'c'+Date.now(),t:v,d:[0,1,2,3,4,5,6]});saveQ(L);pop('Quest added')}
- if(f.id==='fat'){e.preventDefault();const [hh,mm]=$('ftime').value.split(':').map(Number);const d=new Date();d.setHours(hh,mm,0,0);if(d>new Date())d.setDate(d.getDate()-1);save('c-fast',{start:d.getTime()})}
+ if(f.id==='fat'){e.preventDefault();const [hh,mm]=$('ftime').value.split(':').map(Number);const d=new Date();d.setHours(hh,mm,0,0);if(d>new Date())d.setDate(d.getDate()-1);if(dayDate().getDay()===2)addTick(today(),'tuedin');save('c-fast',{start:d.getTime()})}
 });
 function logFood(name,kcal,p,tag,src){const n=new Date(),dd=fdOff?fdDay():today(),k='n-'+dd+'-'+pad(n.getHours())+pad(n.getMinutes())+pad(n.getSeconds())+'-'+Math.floor(Math.random()*1e3);
  if(fdOff)setTimeout(()=>pop('Logged to '+fmtD(parse(dd))),0);
@@ -658,7 +659,7 @@ function littleGoals(){const td=today(),ws=weekStart(),wk=ymd(ws),K=[0,1,2,3,4,5
  G.push({id:'rmin',tab:'run',per:'week',t:'Log the minutes on every run (4 or more)',c:rw.length>=4&&rw.every(x=>x.min)?1:0,n:1});
  G.push({id:'rpace',tab:'run',per:'week',t:'Beat your best speed (log the minutes)',c:bw>0&&bw>bb?1:0,n:1});
  // Abs
- const as=byPre('a-').filter(x=>!x.alt),la=as[as.length-1],pa=as[as.length-2];let aw=0;
+ const as=byPre('a-').filter(x=>!x.alt&&x.reps),la=as[as.length-1],pa=as[as.length-2];let aw=0;
  for(let j=0;j<104;j++){const w0=addDays(ws,-7*j),n=[0,1,2,3,4,5,6].filter(d=>dayT(ymd(addDays(w0,d))).includes('abs')).length;if(n>=4)aw++;else if(j>0)break}
  G.push({id:'a5',tab:'abs',per:'week',t:'Ab session on all 5 run days',c:upto.filter(k=>isRunDay(new Date(k+'T12:00').getDay())&&dayT(k).includes('abs')).length,n:5});
  G.push({id:'awarm',tab:'abs',per:'week',t:'Shoulder warm-up before a session',c:upto.filter(k=>dayT(k).includes('warm')).length,n:1,tick:'warm'});
@@ -810,11 +811,11 @@ const abSave=o=>save('c-ab',{...(E['c-ab']||{}),...o});
 function renderCore(){if(!$('plankcard'))return;const td=today(),t=dayT(td),ws=weekStart(),T=plankT(),best=plankBest(),pw=[0,1,2,3,4,5,6].map(i=>ymd(addDays(ws,i))).filter(k=>dayT(k).includes('plank')).length;
  const tickRow=(id,title,sub,xp)=>{const on=t.includes(id);return '<div class="q'+(on?' done':'')+'" role="checkbox" tabindex="0" aria-checked="'+on+'" data-tick="'+id+'"><span class="box">'+(on?'✓':'')+'</span><span><div class="qt">'+esc(title)+'</div><div class="qs">'+esc(sub)+'</div></span><span class="xp">+'+xp+'</span></div>'};
  $('plankbody').innerHTML='<p class="tip">Forearm plank, glutes squeezed, 3 holds. On your run days. Do it on 3 of them this week and next week\'s holds go up 5 seconds.</p>'+
-  tickRow('plank','Plank 3 × '+T+' s'+(isRunDay(dayDate().getDay())?'':' (bonus: not a run day)'),pw+' of 3 this week'+(T>=120?' · 2 minutes: you\'ve reached the top':''),qXp('plank'))+
+  '<p><b>This week: 3 × '+T+' s</b> · '+pw+' of 3 done'+(T>=120?' · 2 minutes: you\'ve reached the top':'')+'</p>'+
   '<div class="mrow">'+PLANKM.map(m=>'<span class="mchip'+(best>=m?' on':'')+'">'+(best>=m?'✓ ':'')+({45:'45 s',60:'1 min',75:'1 min 15',90:'1 min 30',120:'2 min'})[m]+'</span>').join('')+'</div>';
  const B=balSt(),ladder=(k,name)=>'<div class="balcol"><h4>'+name+'</h4>'+BAL.map((s,i)=>{const done=i<B[k],next=i===B[k],undo=i===B[k]-1;return '<div class="q sm'+(done?' done':'')+(done||next?'':' locked')+'" role="checkbox" tabindex="0" aria-checked="'+done+'" data-bal="'+k+':'+i+'"><span class="box">'+(done?'✓':'')+'</span><span class="qt">'+s+'</span></div>'}).join('')+'</div>';
- $('balbody').innerHTML='<p class="tip">One minute a day. Right foot first, because it\'s the weaker side. Stand near a wall or a chair. Tick a step when you can hold it.</p>'+
-  tickRow('balance','Done today','Right foot, then left',qXp('balance'))+'<div class="balgrid">'+ladder('r','Right foot')+ladder('l','Left foot')+'</div>'}
+ $('balbody').innerHTML='<p class="tip">One minute a day. Right foot first, because it\'s the weaker side. Stand near a wall or a chair. Tick today\'s balance in the list at the top; tick a step here when you can hold it.</p>'+
+  '<div class="balgrid">'+ladder('r','Right foot')+ladder('l','Left foot')+'</div>'}
 document.addEventListener('click',e=>{
  const tk=e.target.closest('[data-tick]');if(tk){const td=today(),doc={...dayDoc(td)},t=(doc.t||[]).slice(),i=t.indexOf(tk.dataset.tick);if(i>=0)t.splice(i,1);else{t.push(tk.dataset.tick);pop('+'+qXp(tk.dataset.tick)+' XP')}doc.t=t;return save('d-'+td,doc)}
  const bl=e.target.closest('[data-bal]');if(bl){const [k,i]=bl.dataset.bal.split(':'),B=balSt(),n=+i;if(n===B[k]){B[k]=n+1;pop(B[k]===BAL.length?'Balance ladder done! +10 XP':'+10 XP')}else if(n===B[k]-1)B[k]=n;else return;return save('c-bal',B)}
@@ -852,6 +853,51 @@ document.addEventListener('click',e=>{const id=e.target.id;
 document.addEventListener('submit',e=>{if(e.target.id==='brkform'){e.preventDefault();saveBrk($('brkin').value)}});
 setInterval(()=>{if(E['c-crave']&&location.hash==='#fast')renderCrave()},1000);
 setInterval(()=>{renderClock();if(location.hash==='#fast'){renderFast()}},30000);
+
+
+/* ---------- daily checklists on the Abs and Fast tabs ---------- */
+function tickRowT(id,title,sub,xp,auto){const on=dayT(today()).includes(id);return '<div class="q'+(on?' done':'')+(auto?' auto':'')+'" '+(auto?'':'role="checkbox" tabindex="0" aria-checked="'+on+'" data-tick="'+id+'"')+'><span class="box">'+(on?'✓':'')+'</span><span><div class="qt">'+esc(title)+'</div>'+(sub?'<div class="qs">'+esc(sub)+'</div>':'')+'</span><span class="xp">'+(xp?'+'+xp:'')+'</span></div>'}
+const todayQ=id=>qList().some(q=>q.id===id&&q.d.includes(dayDate().getDay()));
+const abToday=()=>byPre('a-'+today()).filter(x=>!x.alt||x.alt);
+function renderAbTicks(){if(!$('abticks'))return;const g=dayDate().getDay(),run=isRunDay(g),lv=abLv(),L=LEVELS[lv],n=Math.min(abSt(),L.st.length),ses=byPre('a-'+today()),last=ses[ses.length-1];let h='';
+ $('abtodayh').textContent='Today · '+DN[g]+(run?' (run day)':' (rest day for the roller)');
+ if(run){h+=tickRowT('warm','Shoulder warm-up, 2 minutes','Arm circles, wall slides, plank taps on knees',10);
+  if(last){const txt=last.alt?'Dead bugs instead (shoulder day)':last.clean?'Done cleanly: '+(last.stt||'')+(last.passed?' · LEVEL PASSED':last.adv?' · step ticked':last.half?' · 1 of 2 clean sessions':''):'Sets done, not there yet: '+(last.stt||'');
+   h+='<div class="q done"><span class="box">✓</span><span><div class="qt">Roller session</div><div class="qs">'+esc(txt)+'</div></span><button class="ghost sm" id="abundo" type="button">Undo</button></div>'}
+  else h+='<div class="abses"><div class="qt">Roller session: up to 3 slow sets</div><div class="qs">Today\'s step: <b>'+esc(n<L.st.length?L.st[n]:'every step done')+'</b></div><div class="form"><button class="orng" id="abclean" type="button">Done it cleanly +15</button><button class="ghost" id="abnot" type="button">Did my sets, not there yet +15</button><button class="ghost" id="aalt" type="button">Shoulder sore: did dead bugs +15</button></div></div>';
+  h+=tickRowT('plank','Plank 3 × '+plankT()+' s','Glutes squeezed',qXp('plank'))}
+ else h+='<p class="tip">No roller today: your abs recover on rest days. Balance still counts.</p>';
+ h+=tickRowT('balance','One-leg balance, right foot first','Right: '+(BAL[balSt().r]||'all done')+' · Left: '+(BAL[balSt().l]||'all done'),qXp('balance'));
+ const tk=[...(run?['warm','plank']:[]),'balance'].filter(id=>dayT(today()).includes(id)).length+(run&&last?1:0),tot=run?4:1;
+ h+='<p class="note" style="margin:8px 0 0">'+tk+' of '+tot+' done today</p>';$('abticks').innerHTML=h}
+function abSession(kind){const td=today(),lv=abLv(),L=LEVELS[lv],n=Math.min(abSt(),L.st.length),stt=n<L.st.length?L.st[n]:'',S={...((E['c-ab']&&E['c-ab'].s)||{})},ent={lv,step:n,stt,prevLv:lv,prevS:S[lv]||0};
+ if(kind==='clean'){ent.clean=1;
+  if(n<L.st.length-1){S[lv]=n+1;ent.adv=1;pop('Step ticked +10 XP')}
+  else if(n===L.st.length-1){const prev=byPre('a-').filter(x=>!x.alt&&x.date<td).pop();
+   if(prev&&prev.clean&&prev.lv===lv&&prev.step===n){S[lv]=L.st.length;ent.passed=1;const P={...((E['c-ab']&&E['c-ab'].passed)||{}),[lv]:td};if(lv<LEVELS.length-1){put('c-ab',{...(E['c-ab']||{}),s:S,lv:lv+1,passed:P,cele:lv});pop('LEVEL PASSED! +60 XP')}else{put('c-ab',{...(E['c-ab']||{}),s:S,passed:P,cele:lv});pop('EGG HOPPER! +60 XP')}}
+   else{ent.half=1;pop('1 of 2 clean sessions. Do it again next session to pass')}}}
+ else if(kind==='alt')ent.alt=1;else pop('+15 XP. It counts');
+ if(!ent.passed)put('c-ab',{...(E['c-ab']||{}),s:S});
+ put('a-'+td+'-'+Date.now(),ent);addTick(td,'abs');save('d-'+td,E['d-'+td])}
+function abUndo(){const td=today(),ses=byPre('a-'+td),last=ses[ses.length-1];if(!last)return;const S={...((E['c-ab']&&E['c-ab'].s)||{})};
+ if(last.prevLv!=null){S[last.prevLv]=last.prevS;const c={...(E['c-ab']||{}),s:S,lv:last.prevLv};if(last.passed){const P={...(c.passed||{})};delete P[last.prevLv];c.passed=P;delete c.cele}put('c-ab',c)}
+ put(last.key,null);if(ses.length===1){const doc={...dayDoc(td)};doc.t=(doc.t||[]).filter(x=>x!=='abs');put('d-'+td,doc)}keepLocal();render()}
+function renderFastTicks(){if(!$('fticks'))return;const g=dayDate().getDay(),T=dayT(today()),fs=E['c-fast']&&E['c-fast'].start;let h='';
+ $('ftodayh').textContent='Today · '+DN[g]+(g===2?' (fast starts tonight)':g===3?' (fast day)':'');
+ const q=(id,auto)=>{if(!todayQ(id))return '';const d=DEF[id];return tickRowT(id,d.t(g),d.s(g),qXp(id),auto)};
+ if(g===3){h+=q('fast');
+  h+=MS.map(m=>tickRowT('fm'+m,m+' hours','Ticks itself when the timer passes '+m+' h',XPX['fm'+m],1)).join('');
+  if(!fs&&!T.includes('fm12'))h+='<p class="note">Milestones need the timer running: start it below.</p>';
+  h+=q('brk')+q('after2')+q('water')}
+ else{h+=q('noon');if(g===2)h+=q('wedplan')+q('tuedin');h+=q('kitchen')+q('water')}
+ const cr=cravesOn(today());h+='<div class="q'+(cr?' done':'')+' auto"><span class="box">'+(cr?'✓':'')+'</span><span><div class="qt">Beat a craving'+(cr>1?' ×'+cr:'')+'</div><div class="qs">Bonus. Use the timer below when you fancy something</div></span><span class="xp">+5</span></div>';
+ $('fticks').innerHTML=h}
+document.addEventListener('click',e=>{const id=e.target.id;
+ if(id==='abclean')abSession('clean');
+ if(id==='abnot')abSession('not');
+ if(id==='abundo')abUndo();
+ if(id==='celeok'){const c={...(E['c-ab']||{})};delete c.cele;save('c-ab',c)}
+});
 
 /* ---------- views ---------- */
 const VIEWS=['today','food','weight','run','abs','fast','settings'];
