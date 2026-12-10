@@ -22,10 +22,24 @@ const LEVELS=[
  {n:'Standing to the wall',h:'Standing, feet wide, wheel stops at a wall close to your feet. Each week move a few centimetres further away. 3 × 5.',r:'3 × 5'},
  {n:'Standing negatives',h:'Roll out standing as far as you can, lower to your knees, roll back on your knees. 3 × 4.',r:'3 × 4'},
  {n:'Long wall rollout',h:'Wall far enough that you are nearly flat. 3 × 5.',r:'3 × 5'},
- {n:'One standing rollout',h:'Full standing rollout and back, no wall. One clean rep. This is the 2027 goal.',r:'1 clean rep'},
+ {n:'One standing rollout',h:'Full standing rollout and back, no wall. One clean rep. The big one.',r:'1 clean rep'},
  {n:'Standing sets',h:'3 × 5 full standing rollouts.',r:'3 × 5'},
  {n:'The egg hop',h:'Roll out, lift and hop the wheel over a line of eggs and back without touching one. Start with plastic eggs.',r:'Clear the eggs',boss:1}
 ];
+const LSTEPS=[
+ ['3 × 15 s','3 × 20 s','3 × 25 s','3 × 30 s','Two sessions in a row at 3 × 30 s = passed'],
+ ['3 × 4 to the wall','3 × 6','3 × 8','3 × 8, slow on the way back','Two sessions in a row like that = passed'],
+ ['3 × 10, nearly to the bottom','3 × 10 where one rep each set goes all the way flat','3 × 10 with the last 3 reps of each set flat','3 × 10, every rep flat','Two sessions in a row like that = passed'],
+ ['3 × 5 with the 2-second pause','3 × 6','3 × 7','3 × 8','Two clean sessions at 3 × 8 = passed'],
+ ['3 × 6 slow','3 × 8 slow','3 × 10 slow','3 × 12 slow','Two clean sessions at 3 × 12 = passed'],
+ ['3 × 3 to a wall close to your feet','3 × 5 at that wall','Move the wall a few cm: 3 × 5','Move it again: 3 × 5','Two sessions in a row at the furthest wall = passed'],
+ ['3 × 2 negatives','3 × 3','3 × 4','3 × 4, a little further out each rep','Two clean sessions in a row = passed'],
+ ['3 × 3 nearly flat','3 × 4','3 × 5','3 × 5 with a 1-second pause','Two clean sessions in a row = passed'],
+ ['Standing negative all the way to flat','From flat, roll back a few cm','From flat, roll halfway back','One full rep, no wall','Do it again in your next session = passed'],
+ ['2 full reps in a session','3 × 2','3 × 3','3 × 5','Two clean sessions in a row = passed'],
+ ['Hop over one plastic egg','Three plastic eggs','A line of plastic eggs','One real egg (on a towel)','Clear a line of real eggs']
+];
+LEVELS.forEach((l,i)=>l.st=LSTEPS[i]);
 const LVNAMES=['Warming up','Getting going','Regular','Committed','Strong','Trail runner','Summit hunter','Iron core','Legend'];
 const SLEEP=[['1:30am',90],['1:00am',60],['12:30am',30],['12:00am',0]];
 const STEPL=[5000,6000,7000,8000,9000,10000];
@@ -96,27 +110,36 @@ const DEF={
  yoga:{d:[2],t:()=>'Yoga',s:()=>'Your Tuesday class'},
  pt:{d:[4],t:()=>'PT session',s:()=>'Ask your PT to check the left shoulder'},
  steps:{d:[0,1,2,3,4,5,6],t:g=>'Steps: '+(isRunDay(g)?'6,000':'4,000'),s:g=>isRunDay(g)?'Your run is about 4,000 already':'Walk to class or the gym; walk while an agent runs'},
+ wedplan:{d:[2],t:()=>"Pick Wednesday's dinner",s:()=>"On the Fast tab. Decide while you're full"},
  tuedin:{d:[2],t:()=>'Dinner, then start the fast',s:()=>'Tap Start on the Fast tab when you finish'},
  fast:{d:[3],t:()=>'Hold the fast to dinner',s:()=>'Water, black coffee, tea. Hunger waves pass'},
- brk:{d:[3],t:()=>'Break it with a protein meal',s:()=>'Planned dinner, no midnight raid'},
+ brk:{d:[3],t:()=>'Break it with a protein meal',s:()=>{const b=E['c-brk'];return b&&b.d===today()?'Planned: '+b.meal:'Planned dinner, no midnight raid'}},
+ after2:{d:[3],t:()=>'Nothing extra for 2 hours after dinner',s:()=>'The danger window. Herbal tea, then bed',xp:15},
  rescue:{d:[3],t:()=>'Rescue snack, if needed',s:()=>'Shake, yoghurt or eggs counts as a win',xp:10},
+ noon:{d:[0,1,2,4,5,6],t:()=>'Nothing before 12',s:()=>'Your eating window is 12pm to 10pm'},
  protein:{d:[0,1,2,4,5,6],t:()=>'Protein in every meal',s:()=>'About 130 g today; a My Protein meal is 30–45 g'},
- kitchen:{d:[0,1,4,5,6],t:()=>'Kitchen closed by 10pm',s:()=>'Late snack? Have it before 10'},
+ kitchen:{d:[0,1,2,4,5,6],t:()=>'Kitchen closed by 10pm',s:()=>'Herbal tea or brush your teeth at 10: done for the night'},
  pizza:{d:[0],t:()=>'Pizza and NFL, guilt free',s:()=>'Earned. Enjoy it at kick-off'},
  salad:{d:[0],t:()=>'Bonus: add salad or veg',s:()=>'Fills you up, costs almost nothing',xp:15},
  halfpz:{d:[0],t:()=>'Bonus: save half for Monday lunch',s:()=>'Saves about 900 kcal',xp:20},
- abs:{d:[1,3,5,6],t:()=>'Ab roller set',s:()=>'Level '+(abLv()+1)+': '+LEVELS[abLv()].n,xp:15},
+ abs:{d:[0,1,3,5,6],t:()=>'Ab roller set',s:()=>'Level '+(abLv()+1)+': '+LEVELS[abLv()].n,xp:15},
+ plank:{d:[0,1,3,5,6],t:()=>'Plank 3 × '+plankT()+' s',s:()=>'A bit longer each week'},
+ balance:{d:[0,1,2,3,4,5,6],t:()=>'One-leg balance, right foot first',s:()=>{const B=balSt();return 'Right: '+(BAL[B.r]||'done')+' · Left: '+(BAL[B.l]||'done')},xp:5},
  posture:{d:[0,1,2,3,4,5,6],t:()=>'2-minute posture reset',s:()=>'Chin tucks, wall angels, hip stretch'},
  water:{d:[0,1,2,3,4,5,6],t:()=>'2 litres of water',s:()=>'Keeps hunger quieter'},
  sleep:{d:[0,1,2,3,4,5,6],t:()=>'In bed by '+SLEEP[sleepI()][0],s:()=>'Five nights a week moves the target on'}
 };
-const ORDER=['yoga','pt','move','steps','tuedin','fast','brk','rescue','protein','kitchen','pizza','salad','halfpz','abs','posture','water','sleep'];
-const qList=()=>(E['c-quests']&&E['c-quests'].list)||ORDER.map(id=>({id,d:DEF[id].d}));
+const ORDER=['yoga','pt','move','steps','wedplan','tuedin','fast','brk','after2','rescue','noon','protein','kitchen','pizza','salad','halfpz','abs','plank','balance','posture','water','sleep'];
+const NEWQ=[['noon','protein'],['wedplan','tuedin'],['after2','brk'],['plank','abs'],['balance','posture']];
+const MIGD={abs:'1,3,5,6',kitchen:'0,1,4,5,6'};
+const qList=()=>{const C=E['c-quests'],L0=C&&C.list;if(!L0)return ORDER.map(id=>({id,d:DEF[id].d}));const gone=C.gone||[];
+ const L=L0.map(q=>MIGD[q.id]&&String(q.d)===MIGD[q.id]?{...q,d:DEF[q.id].d}:q);
+ NEWQ.forEach(([id,after])=>{if(gone.includes(id)||L.some(q=>q.id===id))return;const i=L.findIndex(q=>q.id===after);L.splice(i<0?L.length:i+1,0,{id,d:DEF[id].d})});return L};
 const qTitle=(q,g)=>q.t||(DEF[q.id]?DEF[q.id].t(g):'Quest');
 const qSub=(q,g)=>q.t&&!DEF[q.id]?'':(DEF[q.id]?DEF[q.id].s(g):'');
 const qXp=id=>(DEF[id]&&DEF[id].xp)||10;
-const NOTQ=['kfc1','kfc2','cmppick','warm','bk1','bk2','bk3','bk4'];
-const XPX={kfc1:0,kfc2:15,abs:15,cmppick:10,bk1:2,bk2:2,bk3:2,bk4:2};
+const NOTQ=['kfc1','kfc2','cmppick','warm','bk1','bk2','bk3','bk4','fm12','fm16','fm20','fm24'];
+const XPX={kfc1:0,kfc2:15,abs:15,cmppick:10,bk1:2,bk2:2,bk3:2,bk4:2,fm12:5,fm16:5,fm20:10,fm24:10};
 function toggle(id){const d=ymd(qDate()),doc={...dayDoc(d)},t=(doc.t||[]).slice(),i=t.indexOf(id);
  if(i>=0)t.splice(i,1);else{t.push(id);pop('+'+qXp(id)+' XP')}
  doc.t=t;save('d-'+d,doc)}
@@ -130,12 +153,13 @@ function winWeeks(){const keys=byPre('d-').map(x=>x.date);if(!keys.length)return
 /* ---------- XP ---------- */
 function xp(){let x=0;
  for(const k in E){const v=E[k];
-  if(k.startsWith('d-')){(v.t||[]).forEach(id=>{x+=id in XPX?XPX[id]:qXp(id)});if(v.steps)x+=5}
+  if(k.startsWith('d-')){(v.t||[]).forEach(id=>{x+=id in XPX?XPX[id]:qXp(id)});if(v.steps)x+=5;if(v.crave)x+=5*v.crave}
   else if(k.startsWith('w-')||k.startsWith('x-'))x+=10;
   else if(k.startsWith('r-'))x+=20;
   else if(k.startsWith('f-'))x+=40;
   else if(k.startsWith('n-'))x+=2;
   else if(k.startsWith('g-'))x+=5;}
+ {const S=(E['c-ab']&&E['c-ab'].s)||{},B=E['c-bal']||{};for(const l in S)x+=10*S[l];x+=10*((B.r||0)+(B.l||0))}
  x+=MILES.filter(m=>curLb()<=m.lb).length*100+abLv()*50+(maxRun()>=5?200:0)+sleepI()*60+winWeeks()*50+((E['c-rgoals']&&E['c-rgoals'].done)||[]).length*40;return x}
 
 /* ---------- ladders: next targets ---------- */
@@ -204,7 +228,7 @@ function badges(){const r=maxRun(),lb=curLb(),f=byPre('f-').length,ab=abLv(),day
  ['Fast finisher','First 24h fast',f>=1],['Fasting regular','10 fasts done',f>=10],['Smart order','KFC swap ×3',has('kfc2')>=3],['Half-time','Save half the pizza ×4',has('halfpz')>=4],
  ['Food logger','20 foods logged',foods().length>=20],['Step up','7-day average 6,000',steps7()>=6000],['Night owl tamed','Sleep target moved on',sleepI()>=1],['Tape measure','First waist logged',byPre('x-').length>=1],
  ['13st 4lb','First flag',lb<=186],['Out of the 13s','12st 13lb',lb<=181],['12st 7lb','Nearly there',lb<=175],['12 stone','Summit',lb<=GOAL],
- ['Full knee roll','Ab level 3',ab>=2],['On your feet','Ab level 6',ab>=5],['Standing roll','The 2027 goal',ab>=8],['Egg hopper','Like the 70-year-old',ab>=10&&byPre('a-').some(x=>x.lv===10)],
+ ['Full knee roll','Ab level 3',ab>=2],['On your feet','Ab level 6',ab>=5],['Standing roll','The big one',ab>=8],['Egg hopper','Like the 70-year-old',ab>=10&&byPre('a-').some(x=>x.lv===10)],
  ['Little and often','25 little wins',byPre('g-').length>=25],['Hundred club','100 little wins',byPre('g-').length>=100]]}
 
 function renderToday(){
@@ -219,10 +243,8 @@ function renderToday(){
  $('saver').disabled=!!sv||!cand;
  $('saver').textContent=sv?'Streak saver used ('+DN[parse(sv).getDay()]+')':cand?'Use streak saver on '+(cand===td?'today':DN[parse(cand).getDay()]):'Streak saver ready';
  $('savernote').textContent=won+' of 5 good days this week';
- // fasting bar
- const fs=E['c-fast']&&E['c-fast'].start;
- if(fs){const h=(Date.now()-fs)/36e5,left=24-h;$('fastbar').innerHTML='<div class="fastbar"><span>Fasting '+Math.floor(h)+'h '+pad(Math.floor(h%1*60))+'m</span><span>'+(left>0?'Dinner at '+fmtT(fs+864e5)+' · '+Math.floor(left)+'h '+pad(Math.floor(left%1*60))+'m to go':'24 hours done: eat!')+'</span></div>'}
- else $('fastbar').innerHTML='';
+ // body clock
+ const fs=E['c-fast']&&E['c-fast'].start;renderClock();
  // quests
  $('dToday').classList.toggle('on',qOff===0);$('dYest').classList.toggle('on',qOff===1);
  const ql=qList().filter(q=>q.d.includes(qg)),t=dayT(qk);
@@ -232,7 +254,11 @@ function renderToday(){
  $('qhead').textContent=(qOff?'Yesterday: ':'Today: ')+done+' of '+ql.length;
  const sd=dayDoc(qk).steps;$('steps').placeholder=sd?num(sd):(isRunDay(qg)?'6,000 target':'4,000 target');$('steps').value='';
  const fk=fiveKDate(),left=Math.round((5-maxRun())*10);let msg;
+ const hr=new Date().getHours()+new Date().getMinutes()/60,ca=E['c-after'];
  if(qOff)msg='Catching up on yesterday. Ticks here count for that day.';
+ else if(ca&&Date.now()-ca.end<2*36e5)msg='Dinner done, fast finished. Nothing extra until '+fmtT(ca.end+2*36e5)+': that is the danger window.';
+ else if(!fs&&hr>=21.5&&hr<22&&g!==3)msg="Kitchen closes at 10. Make a herbal tea or brush your teeth: that's the signal you're done for the night.";
+ else if(!fs&&(hr>=22||hr<5))msg="Kitchen's closed. Fancy something? Beat a craving on the Fast tab: give it 20 minutes.";
  else if(ql.length&&done===ql.length)msg='Clean sweep today. That is how the 13s disappear.';
  else if(fs)msg='You only have to hold until '+fmtT(fs+864e5)+', then a proper dinner. Midnight is off the menu.';
  else if(left>0&&left<=3)msg='Only '+left+' run'+(left>1?'s':'')+' to 5k. You can see the top from here.';
@@ -252,7 +278,7 @@ function renderToday(){
 function renderQEdit(){const L=qList();
  $('qedit').innerHTML='<p class="tip">Rename, choose days, or remove. Changes save as you go.</p>'+L.map((q,i)=>'<div class="qe"><input class="wide" data-qn="'+i+'" value="'+esc(q.t||(DEF[q.id]?DEF[q.id].t(dayDate().getDay()):''))+'" aria-label="Quest name"><div class="row2">'+[1,2,3,4,5,6,0].map(dd=>'<button class="dchip'+(q.d.includes(dd)?' on':'')+'" data-qd="'+i+':'+dd+'">'+DN[dd]+'</button>').join('')+'<button class="x" data-qr="'+i+'">Remove</button></div></div>').join('')+
  '<form class="form" id="qadd"><label class="grow">New quest<input id="qnew" class="wide" maxlength="50" placeholder="e.g. Walk while the agents run"></label><button type="submit">Add</button><button type="button" class="ghost" id="qreset">Reset to defaults</button></form>'}
-function saveQ(L){save('c-quests',{list:L})}
+function saveQ(L,gone){save('c-quests',{list:L,gone:gone||(E['c-quests']&&E['c-quests'].gone)||[]})}
 
 function renderFood(){const td=fdDay(),list=foodsOn(td),k=list.reduce((a,x)=>a+(+x.kcal||0),0),p=list.reduce((a,x)=>a+(+x.p||0),0),g=parse(td).getDay(),past=fdOff>0;
  $('kcal').textContent=num(k);$('prot').textContent=num(p)+' g';
@@ -301,28 +327,32 @@ function renderRun(){const r=runs(),nr=nextRun(),left=Math.round((5-maxRun())*10
  $('rgoals').innerHTML=RGOALS.map(g=>{const on=dn.includes(g[0]);return '<div class="q'+(on?' done':'')+'" role="checkbox" tabindex="0" aria-checked="'+on+'" data-rg="'+g[0]+'"><span class="box">'+(on?'✓':'')+'</span><span class="qt">'+g[1]+'</span><span class="xp">+40</span></div>'}).join('');
 }
 function renderAbs(){const al=abLv(),ss=byPre('a-');
- $('abintro').textContent='Level '+(al+1)+' of 11: '+LEVELS[al].n+'. Target: '+LEVELS[al].r+'. Two or three sessions a week and a level every few weeks puts the standing rollout in reach during 2027, then the egg hop.';
+ const L=LEVELS[al],n=Math.min(abSt(),L.st.length);
+ $('abintro').textContent='Level '+(al+1)+' of 11: '+L.n+'. '+(n>=L.st.length?'Every step done.':'Step '+(n+1)+' of '+L.st.length+'.')+' Five sessions a week on your run days, up to 3 slow sets each.';
+ $('absteps').innerHTML='<h3 style="margin-top:12px">Steps at this level</h3><p class="note">Tick them in order. The last one passes the level.</p>'+L.st.map((t,i)=>{const done=i<n,ok=done||i===n;return '<div class="q'+(done?' done':'')+(ok?'':' locked')+'" role="checkbox" tabindex="0" aria-checked="'+done+'" data-abst="'+i+'"><span class="box">'+(done?'✓':'')+'</span><span><div class="qt">'+esc(t)+'</div></span><span class="xp">+'+(i===L.st.length-1?60:10)+'</span></div>'}).join('');
+ renderCore();
  $('abbar').style.width=Math.min(100,al/8*100)+'%';
  $('acap').textContent='Cap: 3 slow sets. Quality beats volume and protects the shoulder.';
  $('alist').innerHTML=ss.length?[...ss].reverse().slice(0,8).map(x=>'<li><span>'+fmtD(parse(x.date))+'</span><span class="nm">'+(x.alt?'Dead bugs (shoulder day)':'L'+(x.lv+1)+' · '+x.sets+' × '+x.reps)+'</span><button class="x" data-del="'+x.key+'">Remove</button></li>').join(''):'<li><span class="nm note">No sessions logged yet. Try "Where do I start?" first.</span></li>';
  $('levels').innerHTML=LEVELS.map((l,i)=>'<div class="lv'+(i<al?' past':i===al?' cur':'')+(l.boss?' boss':'')+'"><span class="n">'+(l.boss?'★':i+1)+'</span><div><h3>'+l.n+(i===al?' · you are here':'')+'</h3><p>'+l.h+'</p></div></div>').join('');
 }
-function renderFast(){const fs=E['c-fast']&&E['c-fast'].start,h=fs?(Date.now()-fs)/36e5:0,p=Math.min(1,h/24),C=2*Math.PI*45;
- $('ring').innerHTML='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="50" cy="50" r="45" fill="none" stroke="var(--or)" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+(C*p)+' '+C+'" transform="rotate(-90 50 50)"/></svg><div><div class="big">'+(fs?Math.floor(h)+':'+pad(Math.floor(h%1*60)):'0:00')+'</div><small>'+(fs?(h<24?'Dinner at '+fmtT(fs+864e5):'24 hours done!'):'Not fasting')+'</small></div>';
- $('fhead').textContent=fs?'Fasting: '+(h<24?Math.floor(24-h)+'h '+pad(Math.floor((24-h)%1*60))+'m to go':'goal reached'):'Fast timer';
+function renderFast(){fastMilestones();const b=bodyClock(),fs=E['c-fast']&&E['c-fast'].start,h=b.h,p=Math.min(1,h/b.goal),C=2*Math.PI*45;
+ $('ring').innerHTML='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="50" cy="50" r="45" fill="none" stroke="var(--or)" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+(C*p)+' '+C+'" transform="rotate(-90 50 50)"/></svg><div><div class="big">'+Math.floor(h)+':'+pad(Math.floor(h%1*60))+'</div><small>'+(fs?(h<24?'Dinner at '+fmtT(fs+864e5):'24 hours done!'):'since you last ate')+'</small></div>';
+ $('fhead').textContent=fs?'Fasting: '+(h<24?hm(24-h)+' to go':'goal reached'):'Body clock';
  $('fbtns').innerHTML=fs?'<div class="form" style="justify-content:center"><button class="orng" id="fend">End fast'+(h>=16?' +40':'')+'</button><button class="ghost" id="fcancel">Cancel</button></div>':
-  '<div class="form" style="justify-content:center"><button id="fnow">Start now</button></div><form class="form" id="fat" style="justify-content:center"><label>Finished dinner at<input type="time" id="ftime" value="21:00"></label><button class="ghost" type="submit">Start from then</button></form>';
- const S=[[0,'Digesting your last meal'],[4,'Blood sugar settles; body starts using stored glycogen'],[12,'Glycogen running low; more fat used for fuel'],[16,'Fat burning higher; hunger comes in waves'],[20,'Home straight: plan the protein dinner'],[24,'Done. Break with protein and veg']];
- $('stages').innerHTML=S.map((x,i)=>{const on=fs&&h>=x[0]&&(i===S.length-1||h<S[i+1][0]);return '<li class="'+(on?'on':'')+'"><span>'+x[0]+' h</span><span>'+x[1]+'</span></li>'}).join('');
+  '<p class="note" style="text-align:center">'+(b.src==='log'?'Counting from the last food you logged, '+fmtD(new Date(b.start))+' '+fmtT(b.start):'Nothing logged lately, so counting from 10pm')+'. '+(b.fast?'Fast day: dinner at '+fmtT(b.start+864e5):windowNote())+'.</p><h3 style="text-align:center">Start the 24-hour fast</h3><div class="form" style="justify-content:center"><button id="fnow">Start now</button></div><form class="form" id="fat" style="justify-content:center"><label>Finished dinner at<input type="time" id="ftime" value="21:00"></label><button class="ghost" type="submit">Start from then</button></form>';
+ $('fmiles').innerHTML=b.fast?'<div class="mrow" style="justify-content:center">'+MS.map(m=>'<span class="mchip'+(fs&&h>=m?' on':'')+'">'+(fs&&h>=m?'✓ ':'')+m+' h · +'+XPX['fm'+m]+'</span>').join('')+'</div>'+(fs?'':'<p class="note" style="text-align:center">Fast day. Press Start (or Start from then) to earn the milestones.</p>'):'';
+ const si=stageAt(h);$('stages').innerHTML=STAGES.map((x,i)=>'<li class="'+(i===si?'on':'')+(x[0]>b.goal?' far':'')+'"><span>'+x[0]+' h</span><span>'+x[1]+'</span></li>').join('');
  const f=byPre('f-'),nx=FASTL.find(v=>f.length<v);
- $('fladder').innerHTML='<p class="tip">'+f.length+' done'+(nx?'. Next trophy at '+nx+'.':'. Every ladder cleared!')+'</p><div class="meter"><i style="width:'+(nx?f.length/nx*100:100)+'%"></i></div>';
+ $('fladder').innerHTML='<p class="tip">'+f.length+' done'+(nx?'. Next trophy at '+nx+'.':'. Every ladder cleared!')+' Fast streak: '+fastStreak()+' week'+(fastStreak()===1?'':'s')+' · kitchen closed by 10: '+kitStreak()+' night'+(kitStreak()===1?'':'s')+' in a row.</p><div class="meter"><i style="width:'+(nx?f.length/nx*100:100)+'%"></i></div>';
  $('fhist').innerHTML=[...f].reverse().slice(0,8).map(x=>'<li><span>'+fmtD(parse(x.date))+'</span><b>'+x.h+' h</b><button class="x" data-del="'+x.key+'">Remove</button></li>').join('');
 }
+function fastStreak(){const S=new Set(byPre('f-').map(x=>ymd(weekStart(parse(x.date))))),ws=weekStart();let n=0,j=S.has(ymd(ws))?0:1;while(S.has(ymd(addDays(ws,-7*j)))){n++;j++}return n}
+function kitStreak(){let n=0,d=dayDate();if(!dayT(ymd(d)).includes('kitchen'))d=addDays(d,-1);for(let i=0;i<400;i++){if(d.getDay()===3){d=addDays(d,-1);continue}if(!dayT(ymd(d)).includes('kitchen'))break;n++;d=addDays(d,-1)}return n}
 function render(){recordWins();const X=xp(),L=Math.floor(X/300);
  $('lvname').textContent=(L+1)+' · '+LVNAMES[Math.min(L,LVNAMES.length-1)];
  $('lvbar').style.width=(X%300)/3+'%';$('lvxp').textContent=X+' XP · '+(300-X%300)+' to next level';
- renderToday();renderFood();renderWeight();renderRun();renderAbs();renderFast();renderBday();renderLittle();renderCmp();renderRecipes();renderBack();applyFold();drawMtn();drawW()}
-setInterval(()=>{if(E['c-fast']){renderFast();renderToday()}},30000);
+ renderToday();renderFood();renderWeight();renderRun();renderAbs();renderFast();renderBday();renderLittle();renderCmp();renderRecipes();renderBack();renderCrave();renderBrk();renderComfy();applyFold();drawMtn();drawW()}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
@@ -333,7 +363,7 @@ document.addEventListener('click',e=>{
  const del=e.target.closest('[data-del]');if(del)return save(del.dataset.del,null);
  const fd=e.target.closest('[data-food]');if(fd){const f=window.__fav[+fd.dataset.food];logFood(f[0],f[1],f[2],f[3]);return}
  const qd=e.target.closest('[data-qd]');if(qd){const [i,d]=qd.dataset.qd.split(':').map(Number),L=qList().map(x=>({...x,d:x.d.slice()})),k=L[i].d.indexOf(d);if(k>=0)L[i].d.splice(k,1);else L[i].d.push(d);return saveQ(L)}
- const qr=e.target.closest('[data-qr]');if(qr){const L=qList().slice();L.splice(+qr.dataset.qr,1);return saveQ(L)}
+ const qr=e.target.closest('[data-qr]');if(qr){const L=qList().slice(),gone=((E['c-quests']&&E['c-quests'].gone)||[]).slice(),rm=L.splice(+qr.dataset.qr,1)[0];if(rm&&DEF[rm.id]&&!gone.includes(rm.id))gone.push(rm.id);return saveQ(L,gone)}
  const id=e.target.id;
  if(id==='fdprev'&&fdOff<90){fdOff++;renderFood()}
  if(id==='fdnext'&&fdOff>0){fdOff--;renderFood()}
@@ -346,9 +376,9 @@ document.addEventListener('click',e=>{
  if(id==='sleepup'&&sleepI()<SLEEP.length-1){save('c-sleep',{i:sleepI()+1});pop('New sleep target +60 XP')}
  if(id==='fnow')save('c-fast',{start:Date.now()});
  if(id==='fcancel')save('c-fast',null);
- if(id==='fend'){const fs=E['c-fast'].start,h=(Date.now()-fs)/36e5;if(h>=16){put('f-'+today(),{h:Math.round(h*10)/10,s:fs});pop('Fast done +40 XP')}save('c-fast',null)}
- if(id==='abup'&&abLv()<LEVELS.length-1){save('c-ab',{lv:abLv()+1});pop('Level up! +50 XP')}
- if(id==='abdown'&&abLv()>0)save('c-ab',{lv:abLv()-1});
+ if(id==='fend'){const fs=E['c-fast'].start,h=(Date.now()-fs)/36e5;if(h>=16){put('f-'+today(),{h:Math.round(h*10)/10,s:fs});pop('Fast done +40 XP')}put('c-after',{end:Date.now()});save('c-fast',null)}
+ if(id==='abup'&&abLv()<LEVELS.length-1){abSave({lv:abLv()+1});pop('Level up! +50 XP')}
+ if(id==='abdown'&&abLv()>0)abSave({lv:abLv()-1});
  if(id==='aalt'){const td=today();put('a-'+td+'-'+Date.now(),{lv:abLv(),alt:1});addTick(td,'abs');save('d-'+td,E['d-'+td]);pop('+15 XP')}
  if(id==='startedit'){$('startform').classList.toggle('hide');const s=START();$('sst').value=Math.floor(s.lb/14);$('slb').value=s.lb%14;$('sdate').value=s.date}
  if(id==='askgo')ask();
@@ -375,7 +405,7 @@ $('aform').addEventListener('submit',e=>{e.preventDefault();const s=Math.min(3,+
 $('pform').addEventListener('submit',e=>{e.preventDefault();const a=+$('p1').value,b=+$('p2').value,sh=+$('p3').value;
  let lv=a===0?1:a===1?(b>=1?2:1):(b===2?3:b===1?2:1);if(sh)lv=Math.min(lv,1);
  $('pres').textContent='Start at level '+(lv+1)+': '+LEVELS[lv].n+'.'+(sh?' Shoulder sore, so start gentle with the wall stop and get your PT to check it.':' Two clean sessions there and move up.');
- save('c-ab',{lv});});
+ abSave({lv});});
 $('favform').addEventListener('submit',e=>{e.preventDefault();const n=$('fvn').value.trim(),k=+$('fvk').value,p=+$('fvp').value||0;if(!n||!k)return;
  const L=((E['c-foods']&&E['c-foods'].list)||[]).slice();L.unshift({n,k,p,t:$('fvt').value});save('c-foods',{list:L});pop('Added to favourites');$('fvn').value='';$('fvk').value='';$('fvp').value=''});
 ['wdate','rdate','xdate'].forEach(i=>$(i).value=today());
@@ -629,17 +659,23 @@ function littleGoals(){const td=today(),ws=weekStart(),wk=ymd(ws),K=[0,1,2,3,4,5
  G.push({id:'rpace',tab:'run',per:'week',t:'Beat your best speed (log the minutes)',c:bw>0&&bw>bb?1:0,n:1});
  // Abs
  const as=byPre('a-').filter(x=>!x.alt),la=as[as.length-1],pa=as[as.length-2];let aw=0;
- for(let j=0;j<104;j++){const w0=addDays(ws,-7*j),n=[0,1,2,3,4,5,6].filter(d=>dayT(ymd(addDays(w0,d))).includes('abs')).length;if(n>=2)aw++;else if(j>0)break}
- G.push({id:'a2',tab:'abs',per:'week',t:'2 ab sessions this week',c:upto.filter(k=>dayT(k).includes('abs')).length,n:2});
+ for(let j=0;j<104;j++){const w0=addDays(ws,-7*j),n=[0,1,2,3,4,5,6].filter(d=>dayT(ymd(addDays(w0,d))).includes('abs')).length;if(n>=4)aw++;else if(j>0)break}
+ G.push({id:'a5',tab:'abs',per:'week',t:'Ab session on all 5 run days',c:upto.filter(k=>isRunDay(new Date(k+'T12:00').getDay())&&dayT(k).includes('abs')).length,n:5});
  G.push({id:'awarm',tab:'abs',per:'week',t:'Shoulder warm-up before a session',c:upto.filter(k=>dayT(k).includes('warm')).length,n:1,tick:'warm'});
  G.push({id:'arep',tab:'abs',per:'week',t:'One more rep than last time',c:la&&pa&&K.includes(la.date)&&la.lv===pa.lv&&la.sets*la.reps>pa.sets*pa.reps?1:0,n:1});
- G.push({id:'a3w',tab:'abs',per:'week',t:'3 weeks in a row with 2 sessions',c:aw,n:3});
+ G.push({id:'aplank',tab:'abs',per:'week',t:'Plank on 3 run days',c:upto.filter(k=>dayT(k).includes('plank')).length,n:3});
+ G.push({id:'abal',tab:'abs',per:'week',t:'One-leg balance on 5 days',c:upto.filter(k=>dayT(k).includes('balance')).length,n:5});
+ G.push({id:'a3wk',tab:'abs',per:'week',t:'3 weeks in a row with 4 or more sessions',c:aw,n:3});
  // Fast
  const fw=byPre('f-').filter(x=>K.includes(x.date));
  G.push({id:'zdone',tab:'fast',per:'week',t:"This week's 24-hour fast",c:fw.filter(x=>x.h>=24).length,n:1});
  G.push({id:'z20',tab:'fast',per:'week',t:'Get past 20 hours',c:Math.floor(Math.max(0,...fw.map(x=>x.h))),n:20,u:' h'});
  G.push({id:'znores',tab:'fast',per:'week',t:'Fast without the rescue snack',c:fw.length&&!K.some(k=>dayT(k).includes('rescue'))?1:0,n:1});
  G.push({id:'zearly',tab:'fast',per:'week',t:'Start the fast by 10pm',c:fw.some(x=>x.s&&new Date(x.s).getHours()>=12&&new Date(x.s).getHours()<22)?1:0,n:1});
+ G.push({id:'zkit',tab:'fast',per:'week',t:'Kitchen closed by 10 on 5 nights',c:upto.filter(k=>dayT(k).includes('kitchen')).length,n:5});
+ G.push({id:'zcrave',tab:'fast',per:'week',t:'Beat 3 cravings',c:upto.reduce((a,k)=>a+cravesOn(k),0),n:3});
+ G.push({id:'zcomfy',tab:'fast',per:'week',t:'Pick a lighter comfort snack',c:foods().filter(x=>K.includes(x.d)&&x.src==='comfy').length,n:1});
+ {const fk=fastStreak();G.push({id:'zstreak',tab:'fast',per:'week',t:(fk<4?4:fk<8?8:fk<12?12:fk<26?26:52)+' weekly fasts in a row',c:fk,n:fk<4?4:fk<8?8:fk<12?12:fk<26?26:52})}
  return G.map(x=>({...x,pk:x.per==='day'?td:wk,key:'g-'+x.id+'-'+(x.per==='day'?td:wk)}))}
 let winsReady=false;
 function recordWins(){const fresh=[];let gone=0;littleGoals().forEach(g=>{if(g.c>=g.n&&!E[g.key]){put(g.key,{t:Date.now()});fresh.push(g)}else if(g.c<g.n&&E[g.key]){put(g.key,null);gone++}});if(gone&&!fresh.length)keepLocal();
@@ -732,6 +768,90 @@ function toggleFold(hd){const c=hd.parentElement,k=cardKey(c),f=!c.classList.con
  const h=hd.matches('h2,h3')?hd:hd.querySelector(':scope>h2,:scope>h3');if(h)h.setAttribute('aria-expanded',String(!f))}
 document.addEventListener('click',e=>{const hd=e.target.closest('.card.fold>.fhd');if(!hd||e.target.closest('button,input,select,label,a,textarea,.seg,.dnav'))return;toggleFold(hd)});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.fhd [role=button],.fhd[role=button]')){e.preventDefault();toggleFold(e.target.closest('.fhd'))}});
+
+
+/* ---------- body clock: hours since you last ate ---------- */
+const STAGES=[[0,'Digesting; blood sugar up from the meal'],[4,'Blood sugar settling; running on stored sugar (glycogen)'],[8,'Glycogen dropping; starting to use more fat'],[12,'Fat burning picking up'],[14,'Hunger comes in waves; each passes in about 20 minutes'],[16,'More fat used for fuel; many people feel clearer here'],[20,'Home straight; plan the protein dinner'],[24,'Done. Break with protein and veg']];
+const stageAt=h=>{let i=0;STAGES.forEach((s,j)=>{if(h>=s[0])i=j});return i};
+const hm=h=>Math.floor(h)+'h '+pad(Math.floor(h%1*60))+'m';
+const dayOf=ts=>{const d=new Date(ts);if(d.getHours()<5)d.setDate(d.getDate()-1);d.setHours(0,0,0,0);return d};
+function foodTs(x){if(!x.tm||!/^\d\d:\d\d$/.test(x.tm)||!x.d)return 0;const [hh,mm]=x.tm.split(':').map(Number),d=parse(x.d);if(hh<5)d.setDate(d.getDate()+1);d.setHours(hh,mm,0,0);return d.getTime()}
+function lastAte(){let t=0;const now=Date.now();foods().forEach(x=>{if((+x.kcal||0)>=20){const s=foodTs(x);if(s>t&&s<=now)t=s}});return t}
+function bodyClock(){const now=Date.now(),fs=E['c-fast']&&E['c-fast'].start;
+ if(fs)return{start:fs,goal:24,h:Math.max(0,(now-fs)/36e5),fast:1,src:'timer'};
+ const r=new Date();r.setHours(22,0,0,0);if(r.getTime()>now)r.setDate(r.getDate()-1);
+ const la=Math.max(lastAte(),(E['c-after']&&E['c-after'].end)||0),useLog=!!la&&la>=r.getTime()-6*36e5,start=useLog?la:r.getTime(),sd=new Date(start);
+ const tue=(sd.getDay()===2&&sd.getHours()>=17)||(sd.getDay()===3&&sd.getHours()<5);
+ let goal=24;if(!tue){const n=new Date(start);n.setHours(12,0,0,0);while(n.getTime()-start<8*36e5)n.setDate(n.getDate()+1);goal=Math.min(18,Math.max(12,(n.getTime()-start)/36e5))}
+ return{start,goal,h:Math.max(0,(now-start)/36e5),fast:tue?1:0,src:useLog?'log':'10pm'}}
+function bcBar(b){const p=x=>Math.min(100,x/b.goal*100),M=b.fast?[12,16,20,24]:[4,8,12].filter(x=>x<b.goal-0.5);
+ const lab=(m,t,c)=>'<span class="'+(c||'')+'" style="left:'+p(m)+'%'+(p(m)>=97?';transform:translateX(-100%)':'')+'">'+t+'</span>';
+ return '<div class="bcbar"><i style="width:'+Math.max(2,p(b.h))+'%"></i>'+M.filter(m=>p(m)<99).map(m=>'<s style="left:'+p(m)+'%"></s>').join('')+'</div><div class="bclab">'+M.map(m=>lab(m,(b.h>=m&&b.src==='timer'?'✓ ':'')+m+'h',b.h>=m?'ok':'')).join('')+(b.fast?'':lab(b.goal,'12pm'))+'</div>'}
+function windowNote(){const hr=new Date().getHours();return hr>=12&&hr<22?'Eating window open until 10pm':hr>=22||hr<5?'Kitchen closed until 12pm':'Window opens at 12pm'}
+const MS=[12,16,20,24];
+function fastMilestones(){const fs=E['c-fast']&&E['c-fast'].start;if(!fs)return;const h=(Date.now()-fs)/36e5,got=[];
+ MS.forEach(m=>{const id='fm'+m,k=ymd(dayOf(fs+m*36e5));if(h>=m&&!dayT(k).includes(id)){addTick(k,id);put('d-'+k,E['d-'+k]);got.push(m)}});
+ if(got.length){keepLocal();const m=got[got.length-1];pop(m+' hours! +'+XPX['fm'+m]+' XP')}}
+function renderClock(){fastMilestones();const b=bodyClock(),si=stageAt(b.h),left=b.goal-b.h,ca=E['c-after'],hr=new Date().getHours();
+ const after=ca&&Date.now()-ca.end<2*36e5?'<p class="bcst">Dinner done. Nothing extra until '+fmtT(ca.end+2*36e5)+'.</p>':'';
+ $('fastbar').innerHTML='<div class="bcbox"><div class="bchd"><b>'+(b.src==='timer'?'Fasting '+hm(b.h):hm(b.h)+' since you last ate')+'</b><span>'+(b.fast?(left>0?'Dinner at '+fmtT(b.start+864e5)+' · '+hm(left)+' to go':'24 hours done: eat!'):windowNote())+'</span></div>'+bcBar(b)+
+  '<p class="bcst">'+esc(STAGES[si][1])+(si<STAGES.length-1&&STAGES[si+1][0]<=b.goal?' <span class="note">· next at '+STAGES[si+1][0]+' h</span>':'')+'</p>'+after+
+  (hr>=21||hr<5?'<a class="bccrave" href="#fast" data-go="cravecard">Fancy something? Beat a craving</a>':'')+'</div>'}
+
+/* ---------- plank and one-leg balance ---------- */
+function plankWeeks(before){const set={},b=ymd(before);byPre('d-').forEach(x=>{if((x.t||[]).includes('plank')){const w=ymd(weekStart(parse(x.date)));set[w]=(set[w]||0)+1}});return Object.keys(set).filter(w=>w<b&&set[w]>=3).length}
+const plankT=(d=dayDate())=>Math.min(120,30+5*plankWeeks(weekStart(d)));
+const PLANKM=[45,60,75,90,120];
+const plankBest=()=>Math.max(0,...byPre('d-').filter(x=>(x.t||[]).includes('plank')).map(x=>plankT(parse(x.date))));
+const BAL=['15 s','30 s','45 s','60 s','30 s, eyes closed','30 s in tree pose'];
+const balSt=()=>({r:0,l:0,...(E['c-bal']||{})});
+const abSt=()=>((E['c-ab']&&E['c-ab'].s)||{})[abLv()]||0;
+const abSave=o=>save('c-ab',{...(E['c-ab']||{}),...o});
+function renderCore(){if(!$('plankcard'))return;const td=today(),t=dayT(td),ws=weekStart(),T=plankT(),best=plankBest(),pw=[0,1,2,3,4,5,6].map(i=>ymd(addDays(ws,i))).filter(k=>dayT(k).includes('plank')).length;
+ const tickRow=(id,title,sub,xp)=>{const on=t.includes(id);return '<div class="q'+(on?' done':'')+'" role="checkbox" tabindex="0" aria-checked="'+on+'" data-tick="'+id+'"><span class="box">'+(on?'✓':'')+'</span><span><div class="qt">'+esc(title)+'</div><div class="qs">'+esc(sub)+'</div></span><span class="xp">+'+xp+'</span></div>'};
+ $('plankbody').innerHTML='<p class="tip">Forearm plank, glutes squeezed, 3 holds. On your run days. Do it on 3 of them this week and next week\'s holds go up 5 seconds.</p>'+
+  tickRow('plank','Plank 3 × '+T+' s'+(isRunDay(dayDate().getDay())?'':' (bonus: not a run day)'),pw+' of 3 this week'+(T>=120?' · 2 minutes: you\'ve reached the top':''),qXp('plank'))+
+  '<div class="mrow">'+PLANKM.map(m=>'<span class="mchip'+(best>=m?' on':'')+'">'+(best>=m?'✓ ':'')+({45:'45 s',60:'1 min',75:'1 min 15',90:'1 min 30',120:'2 min'})[m]+'</span>').join('')+'</div>';
+ const B=balSt(),ladder=(k,name)=>'<div class="balcol"><h4>'+name+'</h4>'+BAL.map((s,i)=>{const done=i<B[k],next=i===B[k],undo=i===B[k]-1;return '<div class="q sm'+(done?' done':'')+(done||next?'':' locked')+'" role="checkbox" tabindex="0" aria-checked="'+done+'" data-bal="'+k+':'+i+'"><span class="box">'+(done?'✓':'')+'</span><span class="qt">'+s+'</span></div>'}).join('')+'</div>';
+ $('balbody').innerHTML='<p class="tip">One minute a day. Right foot first, because it\'s the weaker side. Stand near a wall or a chair. Tick a step when you can hold it.</p>'+
+  tickRow('balance','Done today','Right foot, then left',qXp('balance'))+'<div class="balgrid">'+ladder('r','Right foot')+ladder('l','Left foot')+'</div>'}
+document.addEventListener('click',e=>{
+ const tk=e.target.closest('[data-tick]');if(tk){const td=today(),doc={...dayDoc(td)},t=(doc.t||[]).slice(),i=t.indexOf(tk.dataset.tick);if(i>=0)t.splice(i,1);else{t.push(tk.dataset.tick);pop('+'+qXp(tk.dataset.tick)+' XP')}doc.t=t;return save('d-'+td,doc)}
+ const bl=e.target.closest('[data-bal]');if(bl){const [k,i]=bl.dataset.bal.split(':'),B=balSt(),n=+i;if(n===B[k]){B[k]=n+1;pop(B[k]===BAL.length?'Balance ladder done! +10 XP':'+10 XP')}else if(n===B[k]-1)B[k]=n;else return;return save('c-bal',B)}
+ const as=e.target.closest('[data-abst]');if(as){const lv=abLv(),L=LEVELS[lv],n=abSt(),i=+as.dataset.abst,s={...((E['c-ab']&&E['c-ab'].s)||{})};
+  if(i===n){s[lv]=n+1;if(i===L.st.length-1){if(lv<LEVELS.length-1){pop('Level passed! +60 XP');return abSave({s,lv:lv+1})}pop('EGG HOPPER! +60 XP')}else pop('+10 XP');return abSave({s})}
+  if(i===n-1){s[lv]=n-1;return abSave({s})}}
+});
+
+/* ---------- cravings, Wednesday's dinner, lighter snacks ---------- */
+const COMFY=[['Popcorn, 20 g bag',90,2],['Sugar-free jelly pot',10,0],['Greek yoghurt 0% + berries',130,15],['Protein bar',200,20],['Light hot chocolate',40,2],['Frozen grapes, a bowl',70,1],['Babybel Light ×2',100,12],['Apple + 1 tsp peanut butter',130,3]];
+const cravesOn=k=>dayDoc(k).crave||0;
+function renderCrave(){if(!$('crave'))return;const c=E['c-crave'],ws=weekStart(),wk=[0,1,2,3,4,5,6].reduce((a,i)=>a+cravesOn(ymd(addDays(ws,i))),0),all=byPre('d-').reduce((a,x)=>a+(x.crave||0),0);
+ if(c){const m=(Date.now()-c.start)/6e4,left=Math.max(0,20-m);
+  $('crave').innerHTML='<div class="big2" style="text-align:center">'+Math.floor(left)+':'+pad(Math.floor(left%1*60))+'</div><p class="tip">'+(left>0?'Have a big drink: water, tea or black coffee. Get up, do something with your hands, and let it pass. Cravings usually fade in about 20 minutes.':'20 minutes up. Still want something? Pick one from the lighter list. That counts as a win too.')+'</p><div class="form"><button class="orng" id="cravewon">It passed +5</button><button class="ghost" id="craveate">I had something</button></div>'}
+ else $('crave').innerHTML='<p class="tip">Fancy something while you relax? That\'s usually habit, not hunger, and it fades in about 20 minutes. Tap to start the timer.</p><div class="form"><button id="cravego">I fancy something</button></div><p class="note">'+wk+' beaten this week · '+all+' all time</p>'}
+function nextWed(){const d=dayDate();return ymd(addDays(d,(3-d.getDay()+7)%7))}
+function renderBrk(){if(!$('brk'))return;const w=nextWed(),isWed=w===today(),b=E['c-brk'],pl=b&&b.d===w?b.meal:'',ca=E['c-after'];
+ let h='';
+ if(ca&&isWed&&Date.now()-ca.end<6*36e5){const l=ca.end+2*36e5-Date.now(),dn=dayT(today()).includes('after2');
+  h+='<div class="bcbox" style="margin-bottom:10px"><b>'+(l>0?'Nothing extra until '+fmtT(ca.end+2*36e5)+' · '+hm(l/36e5)+' to go':'2 hours done. The danger window has passed.')+'</b>'+(l<=0&&!dn?'<div class="form"><button class="orng" data-tick="after2">I made it +15</button></div>':'')+'</div>'}
+ if(pl)h+='<p><b>'+esc(pl)+'</b></p><p class="tip">'+(isWed?(ca&&Date.now()-ca.end<6*36e5?'Enjoy it. Protein and veg first.':'Tonight: eat this first, then nothing extra for 2 hours. The 2-hour countdown starts when you press End fast.'):'Decided. Wednesday-you will thank you.')+'</p><div class="form"><button class="ghost sm" id="brkchg" type="button">Change</button></div>';
+ else{const sug=['My Protein meal','Jacket potato + tuna',...(window.RECIPES||[]).slice(0,4).map(r=>r.n)];
+  h+='<p class="tip">'+(isWed?'Pick tonight\'s dinner now, before the hunger picks it for you.':'Pick it on Tuesday, while you\'re full, so Wednesday night is already decided. Protein and veg first.')+'</p><form class="form" id="brkform"><label class="grow">Dinner<input id="brkin" class="wide" maxlength="60" placeholder="e.g. Chicken fajitas"></label><button type="submit">Save</button></form><div class="mrow">'+sug.map(s=>'<button type="button" class="dchip" data-brk="'+esc(s)+'">'+esc(s)+'</button>').join('')+'</div>'}
+ $('brk').innerHTML=h}
+function saveBrk(meal){meal=String(meal||'').trim().slice(0,60);if(!meal)return;const td=today();if(new Date().getDay()===2||dayDate().getDay()===2){addTick(td,'wedplan');put('d-'+td,E['d-'+td])}save('c-brk',{d:nextWed(),meal});pop("Wednesday's dinner saved")}
+function renderComfy(){if(!$('comfy'))return;$('comfy').innerHTML=COMFY.map((x,i)=>'<button type="button" class="fd" data-comfy="'+i+'">'+esc(x[0])+'<small>about '+num(x[1])+' kcal · '+x[2]+' g</small></button>').join('')}
+document.addEventListener('click',e=>{const id=e.target.id;
+ if(id==='cravego'){save('c-crave',{start:Date.now()});return}
+ if(id==='cravewon'){const td=today(),doc={...dayDoc(td),crave:cravesOn(td)+1};put('c-crave',null);save('d-'+td,doc);pop('Craving beaten +5 XP');return}
+ if(id==='craveate'){save('c-crave',null);pop('No problem. A lighter one is a win too');const el=$('comfycard');if(el)window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.scrollY-12));return}
+ if(id==='brkchg'){save('c-brk',null);return}
+ const bk=e.target.closest('[data-brk]');if(bk)return saveBrk(bk.dataset.brk);
+ const cf=e.target.closest('[data-comfy]');if(cf){const x=COMFY[+cf.dataset.comfy];logFood(x[0],x[1],x[2],'snack','comfy');return}
+});
+document.addEventListener('submit',e=>{if(e.target.id==='brkform'){e.preventDefault();saveBrk($('brkin').value)}});
+setInterval(()=>{if(E['c-crave']&&location.hash==='#fast')renderCrave()},1000);
+setInterval(()=>{renderClock();if(location.hash==='#fast'){renderFast()}},30000);
 
 /* ---------- views ---------- */
 const VIEWS=['today','food','weight','run','abs','fast','settings'];

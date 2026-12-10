@@ -1,8 +1,23 @@
 // App version and changelog. When you release an update:
 //  1. add a new entry at the top of CHANGELOG and change APP_VERSION to match,
 //  2. put the same number in version.json, in sw.js (VERSION) and after each ?v= in index.html.
-window.APP_VERSION = '1.2.3';
+window.APP_VERSION = '1.3.0';
 window.CHANGELOG = [
+ ['1.3.0', '9 Dec 2026', [
+  'Abs: every roller level is split into 5 small steps you tick in order; the last one passes the level',
+  'Abs: plank on run days, 5 seconds longer each week you do 3 of them',
+  'Abs: one-leg balance every day, right foot first, with a step ladder for each foot',
+  'Body clock: a bar on Today and the Fast tab showing hours since you last ate (from your food log) and what your body is doing',
+  'Fast day: milestones at 12, 16, 20 and 24 hours',
+  'Beat a craving: a 20-minute timer for late-night comfort cravings',
+  "Pick Wednesday's dinner on Tuesday, then a 2-hour 'nothing extra' countdown after you break the fast",
+  'Lighter comfort snacks to tap and log',
+  'New quests: Nothing before 12, Kitchen closed by 10 (now Tue too), plus new Abs and Fast little wins and streaks'
+ ]],
+ ['1.2.4', '9 Dec 2026', [
+  'Ab roller on your 5 run days (Sun, Mon, Wed, Fri, Sat) instead of 2 or 3 a week',
+  'Ab wins: a session on all 5 run days, and 3 weeks in a row with 4 or more'
+ ]],
  ['1.2.3', '9 Dec 2026', [
   'The light look on every device, even if your phone is in dark mode. Change it in Settings → Look',
   'Treats have orange borders again',
