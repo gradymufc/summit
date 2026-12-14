@@ -1,8 +1,18 @@
 // App version and changelog. When you release an update:
 //  1. add a new entry at the top of CHANGELOG and change APP_VERSION to match,
 //  2. put the same number in version.json, in sw.js (VERSION) and after each ?v= in index.html.
-window.APP_VERSION = '1.3.3';
+window.APP_VERSION = '1.3.4';
 window.CHANGELOG = [
+ ['1.3.4', '14 Dec 2026', [
+  'Abs: a new layout. The top says whether today counts yet and what\'s left to do',
+  'Abs: a day counts when everything due is done: warm-up, clean roller sets, plank and balance on run days; balance on rest days',
+  'Abs: This week shows a tick or a cross for each day. Tap a day to see what you did',
+  'Abs: Moving up. Roller: 5 good days in a week (Mon to Sun) = next level on Monday. Plank: 4 good days = 5 seconds longer. Balance: 5 good days = next stage',
+  'Abs: What I did lists each day and whether it counted',
+  'Abs: each roller level has one daily target. The how-tos, levels, form rules, shoulder and little wins are folded away',
+  'Balance: one stage for both feet',
+  'Timer voice: listens in short rounds (more reliable on Android), shows what it heard, and says clearly why if the mic is blocked. Say "start" or "go"'
+ ]],
  ['1.3.3', '14 Dec 2026', [
   'Timer for plank, balance, the shoulder warm-up, back care and ab roller sets, plus a free timer at the top of the app',
   'Start the timer by saying "go" or by tapping. It pings and speaks at every change and keeps the screen on',

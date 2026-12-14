@@ -250,6 +250,8 @@ nav a.on{color:var(--bt)}
 #tmr .tmbtns button{min-height:56px;font-size:19px;padding:0 24px}
 #tmr .tmmic{font-size:14px;color:var(--mut);text-align:center;margin-top:10px;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 #tmr .tmmic.on b{color:var(--bt)}
+#tmr .tmheard{flex-basis:100%;font-size:13px}
+#tmr .tmmic.err{color:var(--ink)}
 #tmr .tmset{display:grid;gap:10px;max-width:22em;margin:0 auto;text-align:left}
 #tmr .tmset .row2{display:flex;gap:6px;flex-wrap:wrap}
 #tmr .meter{width:min(420px,100%)}
@@ -276,6 +278,44 @@ nav a.on{color:var(--bt)}
 .pop{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) scale(.9);background:var(--or);color:var(--ono);font:800 20px "Barlow Condensed";padding:10px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:.25s;z-index:10;white-space:nowrap}
 .pop.show{opacity:1;transform:translateX(-50%) scale(1)}
 @media(prefers-reduced-motion:reduce){.pop{transition:none}}
+/* 1.3.4 Abs: day verdict, week strip, move-up tracks, day log */
+.abv{border-radius:18px;padding:14px 16px;display:flex;gap:14px;align-items:center}
+.abv.todo{background:var(--soft);border:1px solid var(--line)}
+.abv.done{background:color-mix(in srgb,#1f8a4c 16%,var(--bg));border:1px solid color-mix(in srgb,#1f8a4c 40%,transparent)}
+.abv .lab,.trk .lab{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.abvbig{font:800 28px/1.05 "Barlow Condensed";margin:2px 0}
+.abring{--p:0%;flex:none;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--or2) var(--p),var(--line) 0)}
+.abring i{font:800 21px "Barlow Condensed";font-style:normal;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--soft)}
+.abv.done .abring{background:#1f8a4c}.abv.done .abring i{background:#1f8a4c;color:#fff;font-size:28px}
+.abwh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.abwh h2{margin-bottom:0}
+.wkstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
+.wkd{min-height:0;min-width:0;padding:6px 0 7px;border-radius:10px;border:1.5px solid transparent;background:var(--soft);color:var(--mut);font:700 12px Barlow;display:block;text-align:center;cursor:pointer}
+.wkd b{display:block;font-size:19px;line-height:1.1;margin-top:2px}
+.wkd.ok{background:color-mix(in srgb,#1f8a4c 18%,var(--bg));color:light-dark(#1f7a44,#6fd39b)}
+.wkd.miss{background:color-mix(in srgb,#c0392b 14%,var(--bg));color:light-dark(#b42318,#ff8a80)}
+.wkd.now{background:var(--bg);border-color:var(--or);color:var(--ink)}
+.wkd.pre,.wkd.fut{opacity:.55;cursor:default}
+.wkd.sel{box-shadow:0 0 0 2px var(--ink)}
+.trk{padding:12px 0;border-top:1px solid var(--line)}
+.trk:first-child{border-top:0;padding-top:4px}
+.trkh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.trkh h3{margin:2px 0 0}
+.trkn{font:800 30px/1 "Barlow Condensed"}
+.tdots{display:flex;gap:6px;margin:8px 0}
+.tdots span{width:22px;height:22px;border-radius:50%;background:var(--soft);border:2px solid var(--line)}
+.tdots span.f{background:#1f8a4c;border-color:#1f8a4c}
+.trklast{display:block;margin-top:2px}
+.abday{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px}
+.abday:first-child{border-top:0}
+#abweek .abday{border-top:1px solid var(--line);margin-top:10px}
+.abwhen{flex:none;width:92px;font-weight:700}
+.aby{color:var(--ink)}.abn{color:var(--mut)}
+.tag{font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:99px;margin-left:4px;white-space:nowrap;background:var(--soft);color:var(--mut)}
+.tag.ok{background:color-mix(in srgb,#1f8a4c 18%,var(--bg));color:light-dark(#1f7a44,#6fd39b)}
+.tag.no{background:color-mix(in srgb,#c0392b 14%,var(--bg));color:light-dark(#b42318,#ff8a80)}
+.q.nogood .box{border-color:var(--mut);color:var(--mut)}
+.abtuck{margin:0 2px}
 </style>
 </head>
 <body>
@@ -564,12 +604,17 @@ nav a.on{color:var(--bt)}
   <div class="grid two">
    <div class="stackgap">
     <div id="abcele"></div>
-    <div class="card" id="abtoday"><h2 id="abtodayh">Today</h2><div id="abticks"></div></div>
-    <div class="card">
-     <h2>Ab roller: road to the standing roll</h2>
-     <p class="tip" id="abintro"></p>
-     <div class="meter"><i id="abbar"></i></div>
-     <div id="absteps"></div>
+    <div id="abverdict"></div>
+    <div class="card" id="abtoday"><h2 id="abtodayh">Today's Abs</h2><div id="abticks"></div></div>
+    <div class="card" id="abweekcard"><div class="abwh"><h2>This week</h2><span class="note" id="abwkr"></span></div><div id="abweek"></div></div>
+    <div class="card" id="abtrackcard"><h2>Moving up</h2><p class="note" style="margin-top:0">Good days this week (Mon to Sun). Hit the number by Sunday and you move up on Monday.</p><div id="abtracks"></div></div>
+    <div class="card" id="ablogcard"><h2>What I did</h2><div id="ablog"></div></div>
+   </div>
+   <div class="stackgap">
+    <p class="note abtuck">Tucked away: tap a heading to open it.</p>
+    <div class="card" id="abhow">
+     <h3>How to do today's roller</h3>
+     <div id="abhowb"></div>
      <h3 style="margin-top:12px">Count your reps (optional)</h3><p class="note">For the "one more rep than last time" win.</p>
      <form class="form" id="aform">
       <label>Sets<input type="number" id="asets" min="1" max="3" value="3" inputmode="numeric"></label>
@@ -579,6 +624,21 @@ nav a.on{color:var(--bt)}
      <p class="note" id="acap"></p>
      <ul class="list" id="alist"></ul>
     </div>
+    <div class="card" id="levelscard"><h3>The 10 roller levels</h3><div id="levels"></div></div>
+    <div class="card" id="plankcard"><h3>Plank: how it moves up</h3><div id="plankbody"></div></div>
+    <div class="card" id="balcard"><h3>One-leg balance: the stages</h3><div id="balbody"></div></div>
+    <div class="card tip" id="formcard">
+     <h3>Form rules that protect your back</h3>
+     <ul class="tip"><li>Tuck your tailbone under and squeeze your glutes before you roll. If your lower back sags, the rep is over.</li><li>Roll only as far as you can come back from.</li><li>Breathe out on the way back in.</li><li>Roller on your run days only. Keep each session to 3 slow sets; if your core is wrecked after PT, do dead bugs instead (it won't count, but it won't break anything).</li><li>Only clean sets count. Five good roller days in a week (Mon to Sun) and you move up the next Monday.</li></ul>
+    </div>
+    <div class="card tip" id="shcard">
+     <h3>Look after the left shoulder</h3>
+     <p><b>2-minute warm-up before every session:</b></p>
+     <ol class="tip"><li>Arm circles, small to big, 10 each way.</li><li>Wall slides, 8 slow reps.</li><li>Plank shoulder taps on knees, 10.</li></ol>
+     <p><b>Stop rule:</b> pain in the shoulder (not muscle burn in the abs) ends rollouts for the day. Do 3 × 10 dead bugs instead. It won't count as a good day, but it won't break anything either.</p>
+     <p><b>Cap:</b> 3 sets, slow. The 100-a-day days are what made it sore. Ask your PT to watch one set and check the shoulder.</p>
+    </div>
+    <div class="card" id="lw-abs"></div>
     <div class="card" id="placecard">
      <h3>Where do I start?</h3>
      <p class="tip">You used to roll out far, so you may not need level 1. Answer honestly about clean reps now: slow, flat back, no shoulder pain.</p>
@@ -591,24 +651,7 @@ nav a.on{color:var(--bt)}
      <p class="tip" id="pres"></p>
     </div>
    </div>
-   <div class="stackgap">
-    <div class="card" id="plankcard"><h3>Plank: a bit longer each week</h3><div id="plankbody"></div></div>
-    <div class="card" id="balcard"><h3>One-leg balance</h3><div id="balbody"></div></div>
-    <div class="card" id="lw-abs"></div>
-    <div class="card tip">
-     <h3>Look after the left shoulder</h3>
-     <p><b>2-minute warm-up before every session:</b></p>
-     <ol class="tip"><li>Arm circles, small to big, 10 each way.</li><li>Wall slides, 8 slow reps.</li><li>Plank shoulder taps on knees, 10.</li></ol>
-     <p><b>Stop rule:</b> pain in the shoulder (not muscle burn in the abs) ends rollouts for the day. Do 3 × 10 dead bugs instead; it still counts.</p>
-     <p><b>Cap:</b> 3 sets, slow. The 100-a-day days are what made it sore. Ask your PT to watch one set and check the shoulder.</p>
-    </div>
-    <div class="card tip">
-     <h3>Form rules that protect your back</h3>
-     <ul class="tip"><li>Tuck your tailbone under and squeeze your glutes before you roll. If your lower back sags, the rep is over.</li><li>Roll only as far as you can come back from.</li><li>Breathe out on the way back in.</li><li>Five sessions a week, on your run days. Keep each one to 3 slow sets; if your core is wrecked after PT, make that day's session dead bugs.</li><li>Pass a level when you hit the target cleanly on two sessions in a row.</li></ul>
-    </div>
-   </div>
   </div>
-  <div id="levels" style="margin-top:12px"></div>
  </section>
 
  <!-- FAST -->
@@ -684,10 +727,10 @@ nav a.on{color:var(--bt)}
    </div>
    <div class="card" id="fixabcard">
     <h3>Fix my Abs level</h3>
-    <p class="tip">Only for putting things right, like a level that's wrong after a mix-up. Normally a level passes on its own after 5 clean sessions and at least a week on it.</p>
+    <p class="tip">Only for putting things right, like a level that's wrong after a mix-up. Normally you move up on a Monday after 5 good roller days the week before.</p>
     <p id="fixabnow"></p>
     <div class="form"><button class="ghost" id="abup" type="button">Move up a level</button><button class="ghost" id="abdown" type="button">Back a level</button></div>
-    <p class="note">Either one starts the level fresh from tomorrow.</p>
+    <p class="note">It changes straight away. This week's good days still count.</p>
    </div>
    <div class="card">
     <h3>Look</h3>
@@ -720,9 +763,9 @@ window.forceUpdate=async function(){try{if(navigator.serviceWorker){const r=awai
 window.showBanner=function(h){var b=document.getElementById('banner');if(b){b.innerHTML=h;b.classList.remove('hide')}};
 window.addEventListener('error',function(e){showBanner('Something went wrong: '+String(e.message||'unknown error').replace(/[<&]/g,'')+(e.filename?' ('+e.filename.split('/').pop().split('?')[0]+', line '+e.lineno+')':'')+'. <button type="button" onclick="forceUpdate()">Reload the app</button>')});
 </script>
-<script src="version.js?v=1.3.3"></script>
-<script src="menus.js?v=1.3.3"></script>
-<script src="recipes.js?v=1.3.3"></script>
-<script src="app.js?v=1.3.3"></script>
+<script src="version.js?v=1.3.4"></script>
+<script src="menus.js?v=1.3.4"></script>
+<script src="recipes.js?v=1.3.4"></script>
+<script src="app.js?v=1.3.4"></script>
 </body>
 </html>

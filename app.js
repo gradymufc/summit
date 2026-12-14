@@ -40,6 +40,8 @@ const LSTEPS=[
 ];
 /* A level passes after AB_NEED clean sessions (one a day, each ticks the next step) AND at least AB_DAYS days on the level. */
 const AB_NEED=5,AB_DAYS=7,AB_FROM='2026-12-15';
+/* 1.3.4: weekly rule. Good days needed in a Mon-Sun week, per activity. Hit it and you move up the next Monday. */
+const AB_WEEK={r:5,p:4,b:5},AB_START='2026-12-14';
 LEVELS.forEach((l,i)=>l.st=LSTEPS[i]);
 const LVNAMES=['Warming up','Getting going','Regular','Committed','Strong','Trail runner','Summit hunter','Iron core','Legend'];
 const SLEEP=[['1:30am',90],['1:00am',60],['12:30am',30],['12:00am',0]];
@@ -92,9 +94,11 @@ const dayDoc=d=>E['d-'+d]||{};
 const dayT=d=>dayDoc(d).t||[];
 const curLb=()=>{const w=weights();return w[w.length-1].lb};
 const abLv=()=>(E['c-ab']&&E['c-ab'].lv)||0;
-function migrateAb(){migrateAb2();const c=E['c-ab'];if(c.v>=3)return;
- /* 1.3.3: steps are earned (5 clean sessions + a week). Start the current level fresh, counting from 15 Dec. */
- const lv=c.lv||0,s={...(c.s||{})},since={...(c.since||{})};s[lv]=0;since[lv]=AB_FROM>today()?AB_FROM:today();put('c-ab',{...c,s,since,v:3});keepLocal()}
+function migrateAb(){migrateAb2();let c=E['c-ab'];if(c.v>=4)return;
+ if(c.v<3){const lv=c.lv||0,s={...(c.s||{})},since={...(c.since||{})};s[lv]=0;since[lv]=AB_FROM>today()?AB_FROM:today();c={...c,s,since,v:3}}
+ /* 1.3.4: weekly scoring from Mon 14 Dec. Keep the level and today's plank time; balance becomes one stage for both feet. */
+ const pt=Math.min(120,30+5*plankWeeks(parse(AB_START))),B=balSt();
+ put('c-bal',{...B,st:B.st!=null?B.st:Math.min(B.r||0,B.l||0)});put('c-ab',{...c,v:4,wk:AB_START,pt,pw:{},hist:[]});keepLocal()}
 function migrateAb2(){const c=E['c-ab'];if(c&&c.v>=2)return;const old=(c&&c.lv)||0,s={};if(c&&c.s)for(const k in c.s)if(+k>=1)s[+k-1]=c.s[k];
  const lv=old<=2?1:old-1;if(old<=2)s[1]=Math.max(s[1]||0,1);put('c-ab',{lv,s,v:2});keepLocal()}
 const sleepI=()=>(E['c-sleep']&&E['c-sleep'].i)||0;
@@ -128,9 +132,9 @@ const DEF={
  pizza:{d:[0],t:()=>'Pizza and NFL, guilt free',s:()=>'Earned. Enjoy it at kick-off'},
  salad:{d:[0],t:()=>'Bonus: add salad or veg',s:()=>'Fills you up, costs almost nothing',xp:15},
  halfpz:{d:[0],t:()=>'Bonus: save half for Monday lunch',s:()=>'Saves about 900 kcal',xp:20},
- abs:{d:[0,1,3,5,6],t:()=>'Ab roller set',s:()=>'Level '+(abLv()+1)+': '+LEVELS[abLv()].n,xp:15},
+ abs:{d:[0,1,3,5,6],t:()=>'Ab roller set',s:()=>'Level '+(abLv()+1)+': '+LEVELS[abLv()].r+', cleanly',xp:15},
  plank:{d:[0,1,3,5,6],t:()=>'Plank 3 × '+plankT()+' s',s:()=>'A bit longer each week'},
- balance:{d:[0,1,2,3,4,5,6],t:()=>'One-leg balance, right foot first',s:()=>{const B=balSt();return 'Right: '+(BAL[B.r]||'done')+' · Left: '+(BAL[B.l]||'done')},xp:5},
+ balance:{d:[0,1,2,3,4,5,6],t:()=>'One-leg balance, both feet',s:()=>'Hold '+balStage()+' on each foot, right first',xp:5},
  posture:{d:[0,1,2,3,4,5,6],t:()=>'2-minute posture reset',s:()=>'Chin tucks, wall angels, hip stretch'},
  water:{d:[0,1,2,3,4,5,6],t:()=>'2 litres of water',s:()=>'Keeps hunger quieter'},
  sleep:{d:[0,1,2,3,4,5,6],t:()=>'In bed by '+SLEEP[sleepI()][0],s:()=>'Five nights a week moves the target on'}
@@ -178,7 +182,7 @@ function targets(){const T=[],lb=curLb(),s=START();
  const a7=steps7(),ns=STEPL.find(v=>a7<v);if(ns)T.push({a:'Steps',t:num(ns)+' a day average',n:a7?num(a7)+' now (7 days)':'Log steps on Today',p:a7/ns,tab:'today'});
  if(sleepI()<SLEEP.length-1||sleepHits7()<5)T.push({a:'Sleep',t:'5 nights in bed by '+SLEEP[sleepI()][0],n:sleepHits7()+' of 5 this week',p:sleepHits7()/5,tab:'today'});
  const fc=byPre('f-').length,nfz=FASTL.find(v=>fc<v);if(nfz)T.push({a:'Fasting',t:nfz+' fast'+(nfz>1?'s':'')+' done',n:fc+' so far',p:fc/nfz,tab:'fast'});
- const al=abLv();if(al<LEVELS.length-1){const ss=Math.min(AB_NEED,abSt());T.push({a:'Abs',t:'Pass level '+(al+1)+': '+LEVELS[al].n,n:ss+' of '+AB_NEED+' clean sessions · '+(abPassOn()<=today()?'week done':'passes '+(ss>=AB_NEED?'on ':'on or after ')+fmtD(parse(abPassOn()))),p:Math.min(.95,ss/AB_NEED),tab:'abs'})}
+ const al=abLv();if(al<LEVELS.length-1){const rn=wkCount(rollerGood);T.push({a:'Abs',t:'Level up: '+LEVELS[al].n,n:rn+' of '+AB_WEEK.r+' good roller days this week'+(rn>=AB_WEEK.r?' · Level '+(al+2)+' on Monday':''),p:Math.min(.95,rn/AB_WEEK.r),tab:'abs'})}
  const ws=weekStart(),late=[0,1,2,3,4,5,6].map(i=>ymd(addDays(ws,i))).filter(k=>k<=today()&&foodsOn(k).length&&!foodsOn(k).some(f=>{const h=+f.tm.slice(0,2);return h>=1&&h<5})).length;
  T.push({a:'Food',t:'5 days this week with nothing after 1am',n:late+' of 5 (logged days)',p:late/5,tab:'food'});
  return T.filter(x=>x.p<1).sort((a,b)=>b.p-a.p)}
@@ -332,17 +336,13 @@ function renderRun(){const r=runs(),nr=nextRun(),left=Math.round((5-maxRun())*10
  const dn=(E['c-rgoals']&&E['c-rgoals'].done)||[];
  $('rgoals').innerHTML=RGOALS.map(g=>{const on=dn.includes(g[0]);return '<div class="q'+(on?' done':'')+'" role="checkbox" tabindex="0" aria-checked="'+on+'" data-rg="'+g[0]+'"><span class="box">'+(on?'✓':'')+'</span><span class="qt">'+g[1]+'</span><span class="xp">+40</span></div>'}).join('');
 }
-function renderAbs(){const al=abLv(),ss=byPre('a-'),CA=E['c-ab']||{},PD=CA.passed||{};
- {const c=CA.cele;$('abcele').innerHTML=c!=null&&LEVELS[c]?'<div class="cele"><div class="celet">★ Level '+(c+1)+' passed</div><p><b>'+esc(LEVELS[c].n)+'</b> done'+(PD[c]?' on '+fmtD(parse(PD[c])):'')+'. +60 XP.</p>'+(LEVELS[c+1]?'<p>Now on <b>Level '+(c+2)+': '+esc(LEVELS[c+1].n)+'</b>. First step: '+esc(LEVELS[c+1].st[0])+'.</p>':'<p>That was the egg hop. Every level cleared!</p>')+'<div class="form"><button class="orng" id="celeok" type="button">Brilliant</button></div></div>':''}
- const L=LEVELS[al],n=Math.min(abSt(),L.st.length);
- const since=abSince(al),po=abPassOn(al),early=today()<since;
- $('abintro').innerHTML='<b>Level '+(al+1)+' of '+LEVELS.length+': '+esc(L.n)+'.</b> '+(early?'Counting starts '+fmtD(parse(since))+'. ':'')+'Clean sessions: <b>'+Math.min(n,AB_NEED)+' of '+AB_NEED+'</b>. '+(n>=AB_NEED?'All done. The level passes on <b>'+fmtD(parse(po))+'</b>, once you\'ve had a full week on it. Keep doing your sessions until then.':(po<=today()?'Your week is up, so the session that makes it 5 passes the level.':'Earliest pass: <b>'+fmtD(parse(po))+'</b>.'));
- $('absteps').innerHTML='<h3 style="margin-top:12px">Steps at this level</h3><p class="note">You earn a level: it takes <b>5 clean sessions</b> and <b>at least a week</b> on it. Each clean session (one a day) ticks the next step here. Tap <b>Done it cleanly</b> in Today\'s list only when you really hit the step. Sessions that aren\'t there yet still earn XP.</p>'+L.st.map((t,i)=>{const done=i<n,ok=done||i===n;return '<div class="q auto'+(done?' done':'')+(ok?'':' locked')+(i===n?' cur':'')+'"><span class="box">'+(done?'✓':'')+'</span><span><div class="qt">'+esc(t)+'</div></span><span class="xp">+'+(i===L.st.length-1?60:10)+'</span></div>'}).join('');
- renderCore();renderAbTicks();
- $('abbar').style.width=Math.min(100,al/7*100)+'%';
+function renderAbs(){const al=abLv(),ss=byPre('a-'),CA=E['c-ab']||{},PD=CA.passed||{},L=LEVELS[al];
+ {const c=CA.cele;$('abcele').innerHTML=c!=null&&LEVELS[c]?'<div class="cele"><div class="celet">★ Level '+(c+1)+' passed</div><p><b>'+esc(LEVELS[c].n)+'</b>: five good roller days in a week. +60 XP.</p>'+(LEVELS[c+1]&&c<al?'<p>Now on <b>Level '+(c+2)+': '+esc(LEVELS[c+1].n)+'</b>. Daily target: '+esc(LEVELS[c+1].r)+'. Five good days in a week to move up again.</p>':'<p>That was the egg hop. Every level cleared!</p>')+'<div class="form"><button class="orng" id="celeok" type="button">Brilliant</button></div></div>':''}
+ renderCore();renderAbTicks();renderAbWeek();
+ $('abhowb').innerHTML='<p><b>Level '+(al+1)+' of '+LEVELS.length+': '+esc(L.n)+'</b></p><p class="tip">'+esc(L.h)+'</p><p class="tip"><b>Today\'s target: '+esc(L.r)+'.</b> Shoulder warm-up first. Only clean sets count: flat back, slow, roll only as far as you can come back from, and no shoulder pain.</p>';
  $('acap').textContent='Cap: 3 slow sets. Quality beats volume and protects the shoulder.';
- $('alist').innerHTML=ss.length?'<li><b>Recent sessions</b></li>'+[...ss].reverse().slice(0,8).map(x=>'<li><span>'+fmtD(parse(x.date))+'</span><span class="nm">'+(x.alt?'Dead bugs (shoulder day)':x.stt!=null?'L'+(x.lv+1)+' · '+(x.clean?'clean: ':'sets: ')+x.stt:'L'+(x.lv+1)+' · '+x.sets+' × '+x.reps)+'</span><button class="x" data-del="'+x.key+'">Remove</button></li>').join(''):'<li><span class="nm note">No sessions yet. Log today\'s in the list at the top.</span></li>';
- $('levels').innerHTML=LEVELS.map((l,i)=>'<div class="lv'+(i<al?' past':i===al?' cur':'')+(l.boss?' boss':'')+'"><span class="n">'+(l.boss?'★':i+1)+'</span><div><h3>'+l.n+(i===al?' · you are here':i<al?' · passed'+(PD[i]?' '+fmtD(parse(PD[i])):''):'')+'</h3><p>'+l.h+'</p></div></div>').join('');
+ $('alist').innerHTML=ss.length?'<li><b>Recent sessions</b></li>'+[...ss].reverse().slice(0,8).map(x=>'<li><span>'+fmtD(parse(x.date))+'</span><span class="nm">'+(x.alt?'Dead bugs (shoulder day)':x.stt!=null?'L'+(x.lv+1)+' · '+(x.clean?'clean: ':'not clean: ')+x.stt:'L'+(x.lv+1)+' · '+x.sets+' × '+x.reps)+'</span><button class="x" data-del="'+x.key+'">Remove</button></li>').join(''):'<li><span class="nm note">No sessions yet. Log today\'s in the list at the top.</span></li>';
+ $('levels').innerHTML=LEVELS.map((l,i)=>'<div class="lv'+(i<al?' past':i===al?' cur':'')+(l.boss?' boss':'')+'"><span class="n">'+(l.boss?'★':i+1)+'</span><div><h3>'+l.n+(i===al?' · you are here':i<al?' · passed'+(PD[i]?' '+fmtD(parse(PD[i])):''):'')+'</h3><p>'+l.h+'</p><p class="note">Daily target: '+esc(l.r)+'</p></div></div>').join('');
 }
 function renderFast(){fastMilestones();const b=bodyClock(),fs=E['c-fast']&&E['c-fast'].start,h=b.h,p=Math.min(1,h/b.goal),C=2*Math.PI*45;
  $('ring').innerHTML='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="50" cy="50" r="45" fill="none" stroke="var(--or)" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+(C*p)+' '+C+'" transform="rotate(-90 50 50)"/></svg><div><div class="big">'+Math.floor(h)+':'+pad(Math.floor(h%1*60))+'</div><small>'+(fs?(h<24?'Dinner at '+fmtT(fs+864e5):'24 hours done!'):'since you last ate')+'</small></div>';
@@ -357,10 +357,10 @@ function renderFast(){fastMilestones();const b=bodyClock(),fs=E['c-fast']&&E['c-
 }
 function fastStreak(){const S=new Set(byPre('f-').map(x=>ymd(weekStart(parse(x.date))))),ws=weekStart();let n=0,j=S.has(ymd(ws))?0:1;while(S.has(ymd(addDays(ws,-7*j)))){n++;j++}return n}
 function kitStreak(){let n=0,d=dayDate();if(!dayT(ymd(d)).includes('kitchen'))d=addDays(d,-1);for(let i=0;i<400;i++){if(d.getDay()===3){d=addDays(d,-1);continue}if(!dayT(ymd(d)).includes('kitchen'))break;n++;d=addDays(d,-1)}return n}
-function render(){migrateAb();abCheckPass();recordWins();const X=xp(),L=Math.floor(X/300);
+function render(){migrateAb();abRoll();recordWins();const X=xp(),L=Math.floor(X/300);
  $('lvname').textContent=(L+1)+' · '+LVNAMES[Math.min(L,LVNAMES.length-1)];
  $('lvbar').style.width=(X%300)/3+'%';$('lvxp').textContent=X+' XP · '+(300-X%300)+' to next level';
- if($('fixabnow'))$('fixabnow').innerHTML='Now on <b>Level '+(abLv()+1)+': '+esc(LEVELS[abLv()].n)+'</b>, started '+fmtD(parse(abSince()))+'.';
+ if($('fixabnow'))$('fixabnow').innerHTML='Now on <b>Level '+(abLv()+1)+': '+esc(LEVELS[abLv()].n)+'</b> ('+esc(LEVELS[abLv()].r)+').';
  renderToday();renderFood();renderWeight();renderRun();renderAbs();renderFast();renderBday();renderLittle();renderCmp();renderRecipes();renderBack();renderFastTicks();renderCrave();renderBrk();renderComfy();applyFold();drawMtn();drawW()}
 
 /* ---------- events ---------- */
@@ -386,9 +386,9 @@ document.addEventListener('click',e=>{
  if(id==='fnow'){if(dayDate().getDay()===2)addTick(today(),'tuedin');save('c-fast',{start:Date.now()})}
  if(id==='fcancel')save('c-fast',null);
  if(id==='fend'){const fs=E['c-fast'].start,h=(Date.now()-fs)/36e5;if(h>=16){put('f-'+today(),{h:Math.round(h*10)/10,s:fs});if(h>=20)addTick(today(),'fast');put('d-'+today(),E['d-'+today()]||{});pop('Fast done +40 XP')}put('c-after',{end:Date.now()});save('c-fast',null)}
- if(id==='abup'&&abLv()<LEVELS.length-1){save('c-ab',abGoTo(abLv()+1,tomorrow()));pop('Now on level '+(abLv()+1)+', starting tomorrow')}
- if(id==='abdown'&&abLv()>0){save('c-ab',abGoTo(abLv()-1,tomorrow()));pop('Now on level '+(abLv()+1)+', starting tomorrow')}
- if(id==='aalt'){abSession('alt');pop('+15 XP')}
+ if(id==='abup'&&abLv()<LEVELS.length-1){save('c-ab',{...E['c-ab'],lv:abLv()+1});pop('Now on Level '+(abLv()+1))}
+ if(id==='abdown'&&abLv()>0){save('c-ab',{...E['c-ab'],lv:abLv()-1});pop('Now on Level '+(abLv()+1))}
+ if(id==='aalt'){abSession('alt');pop('Dead bugs logged +15 XP. It doesn\'t count today, but it doesn\'t break anything')}
  if(id==='startedit'){$('startform').classList.toggle('hide');const s=START();$('sst').value=Math.floor(s.lb/14);$('slb').value=s.lb%14;$('sdate').value=s.date}
  if(id==='askgo')ask();
 });
@@ -413,8 +413,8 @@ $('aform').addEventListener('submit',e=>{e.preventDefault();const s=Math.min(3,+
  put('a-'+td+'-'+Date.now(),{lv:abLv(),sets:s,reps:r});addTick(td,'abs');save('d-'+td,E['d-'+td]);pop(s*r>45?'Logged. Ease off: quality over volume':'+15 XP');$('areps').value=''});
 $('pform').addEventListener('submit',e=>{e.preventDefault();const a=+$('p1').value,b=+$('p2').value,sh=+$('p3').value;
  let lv=a===0?0:a===1?(b>=1?1:0):(b===2?2:b===1?1:0);if(sh)lv=Math.min(lv,0);
- $('pres').textContent='Start at level '+(lv+1)+': '+LEVELS[lv].n+'.'+(sh?' Shoulder sore, so start gentle with the wall stop and get your PT to check it.':' Five clean sessions and a week there, and you move up.');
- save('c-ab',abGoTo(lv,tomorrow()));});
+ $('pres').textContent='Start at level '+(lv+1)+': '+LEVELS[lv].n+'.'+(sh?' Shoulder sore, so start gentle with the wall stop and get your PT to check it.':' Five good roller days in a week (Mon to Sun) and you move up the next Monday.');
+ save('c-ab',{...E['c-ab'],lv});});
 $('favform').addEventListener('submit',e=>{e.preventDefault();const n=$('fvn').value.trim(),k=+$('fvk').value,p=+$('fvp').value||0;if(!n||!k)return;
  const L=((E['c-foods']&&E['c-foods'].list)||[]).slice();L.unshift({n,k,p,t:$('fvt').value});save('c-foods',{list:L});pop('Added to favourites');$('fvn').value='';$('fvk').value='';$('fvp').value=''});
 ['wdate','rdate','xdate'].forEach(i=>$(i).value=today());
@@ -672,7 +672,7 @@ function littleGoals(){const td=today(),ws=weekStart(),wk=ymd(ws),K=[0,1,2,3,4,5
  G.push({id:'a5',tab:'abs',per:'week',t:'Ab session on all 5 run days',c:upto.filter(k=>isRunDay(new Date(k+'T12:00').getDay())&&dayT(k).includes('abs')).length,n:5});
  G.push({id:'awarm',tab:'abs',per:'week',t:'Shoulder warm-up before a session',c:upto.filter(k=>dayT(k).includes('warm')).length,n:1,tick:'warm'});
  G.push({id:'arep',tab:'abs',per:'week',t:'One more rep than last time',c:la&&pa&&K.includes(la.date)&&la.lv===pa.lv&&la.sets*la.reps>pa.sets*pa.reps?1:0,n:1});
- G.push({id:'aplank',tab:'abs',per:'week',t:'Plank on 3 run days',c:upto.filter(k=>dayT(k).includes('plank')).length,n:3});
+ G.push({id:'aplank',tab:'abs',per:'week',t:'Plank on 4 run days',c:upto.filter(k=>dayT(k).includes('plank')).length,n:4});
  G.push({id:'abal',tab:'abs',per:'week',t:'One-leg balance on 5 days',c:upto.filter(k=>dayT(k).includes('balance')).length,n:5});
  G.push({id:'a3wk',tab:'abs',per:'week',t:'3 weeks in a row with 4 or more sessions',c:aw,n:3});
  // Fast
@@ -792,7 +792,7 @@ document.addEventListener('click',e=>{const b=!e.target.closest('[data-tmr],deta
  const all=BK.every(x=>t.includes(x[0]));if(all&&!t.includes('posture')){t.push('posture');pop('Posture reset done +10')}
  doc.t=t;save('d-'+td,doc)});
 /* ---------- foldable cards ---------- */
-const FOLDK='summit12-fold',FOLD_DEF={trophycard:1,worthcard:1,placecard:1};
+const FOLDK='summit12-fold',FOLD_DEF={trophycard:1,worthcard:1,placecard:1,abhow:1,levelscard:1,plankcard:1,balcard:1,formcard:1,shcard:1,'lw-abs':1};
 let fold=rd(FOLDK)||{};
 function cardKey(c){if(c.id)return c.id;const v=c.closest('section.view');return (v?v.id:'x')+':'+[...(v||document).querySelectorAll('.card')].indexOf(c)}
 function applyFold(){document.querySelectorAll('section.view .card').forEach(c=>{
@@ -836,12 +836,33 @@ function renderClock(){fastMilestones();const b=bodyClock(),si=stageAt(b.h),left
 
 /* ---------- plank and one-leg balance ---------- */
 function plankWeeks(before){const set={},b=ymd(before);byPre('d-').forEach(x=>{if((x.t||[]).includes('plank')){const w=ymd(weekStart(parse(x.date)));set[w]=(set[w]||0)+1}});return Object.keys(set).filter(w=>w<b&&set[w]>=3).length}
-const plankT=(d=dayDate())=>Math.min(120,30+5*plankWeeks(weekStart(d)));
+const plankT=(d=dayDate())=>{const c=E['c-ab']||{},w=ymd(weekStart(d));if(c.pw&&c.pw[w])return c.pw[w];if(w>=AB_START&&c.pt)return c.pt;return Math.min(120,30+5*plankWeeks(weekStart(d)))};
 const PLANKM=[45,60,75,90,120];
 const plankBest=()=>Math.max(0,...byPre('d-').filter(x=>(x.t||[]).includes('plank')).map(x=>plankT(parse(x.date))));
 const BAL=['15 s','30 s','45 s','60 s','30 s, eyes closed','30 s in tree pose'];
 const balSt=()=>({r:0,l:0,...(E['c-bal']||{})});
-const BAL_DAYS=3,balSec=i=>i<BAL.length?parseInt(BAL[i],10):60,balDays=k=>((balSt().h||{})[k]||[]);
+const balSec=i=>i<BAL.length?parseInt(BAL[i],10):30,balI=()=>{const B=balSt();return B.st!=null?B.st:Math.min(B.r||0,B.l||0)},balStage=()=>BAL[Math.min(balI(),BAL.length-1)];
+/* ---------- weekly scoring (1.3.4) ---------- */
+const wkDays=(ws=weekStart())=>[0,1,2,3,4,5,6].map(i=>ymd(addDays(ws,i)));
+const runK=k=>isRunDay(parse(k).getDay());
+const rollerClean=k=>byPre('a-'+k).some(x=>x.clean&&!x.alt);
+const rollerGood=k=>runK(k)&&rollerClean(k)&&dayT(k).includes('warm');
+const plankGood=k=>runK(k)&&dayT(k).includes('plank');
+const balGood=k=>dayT(k).includes('balance');
+const wkCount=(f,ws=weekStart())=>wkDays(ws).filter(k=>k>=AB_START&&f(k)).length;
+/* What a day needs to count: run days = warm-up + clean roller + plank + balance; rest days = balance. */
+const dayNeeds=k=>runK(k)?[['warm','Warm-up',k=>dayT(k).includes('warm')],['roller','Roller (clean)',rollerClean],['plank','Plank',plankGood],['balance','Balance',balGood]]:[['balance','Balance',balGood]];
+const dayCounts=k=>dayNeeds(k).every(x=>x[2](k));
+/* On a new week, settle every finished week: level up, longer plank, next balance stage. */
+function abRoll(){const c0=E['c-ab'];if(!c0||!c0.wk)return;const cur=ymd(weekStart());if(c0.wk>=cur)return;
+ const c={...c0,passed:{...(c0.passed||{})},pw:{...(c0.pw||{})},hist:(c0.hist||[]).slice()},B={...balSt()};let wk=c.wk;
+ while(wk<cur){const ws=parse(wk),r=wkCount(rollerGood,ws),p=wkCount(plankGood,ws),b=wkCount(balGood,ws),h={w:wk,lv:c.lv||0,r,p,b,pt:c.pt||30,bs:B.st||0},nx=ymd(addDays(ws,7));
+  c.pw[wk]=c.pt||30;
+  if(r>=AB_WEEK.r&&!((c.lv||0)===LEVELS.length-1&&c.passed[c.lv||0])){const lv=c.lv||0;c.passed[lv]=nx;c.cele=lv;h.up=1;if(lv<LEVELS.length-1)c.lv=lv+1}
+  if(p>=AB_WEEK.p&&(c.pt||30)<120){c.pt=Math.min(120,(c.pt||30)+5);h.pup=1}
+  if(b>=AB_WEEK.b&&(B.st||0)<BAL.length){B.st=(B.st||0)+1;h.bup=1}
+  c.hist.push(h);wk=nx}
+ c.hist=c.hist.slice(-26);c.wk=cur;put('c-bal',B);put('c-ab',c);keepLocal()}
 const abSt=()=>((E['c-ab']&&E['c-ab'].s)||{})[abLv()]||0;
 const abSave=o=>save('c-ab',{...(E['c-ab']||{}),...o});
 const tomorrow=()=>ymd(addDays(dayDate(),1));
@@ -853,20 +874,15 @@ function abGoTo(lv,from,extra){const c=E['c-ab']||{},s={...(c.s||{})},since={...
 function abCheckPass(){const lv=abLv();if(lv>=LEVELS.length-1&&((E['c-ab']||{}).passed||{})[lv])return;
  if(abSt()<AB_NEED||today()<abPassOn(lv))return;const P={...((E['c-ab']&&E['c-ab'].passed)||{}),[lv]:today()};
  if(lv<LEVELS.length-1)put('c-ab',abGoTo(lv+1,today(),{passed:P,cele:lv}));else put('c-ab',{...E['c-ab'],passed:P,cele:lv});keepLocal()}
-function renderCore(){if(!$('plankcard'))return;const td=today(),t=dayT(td),ws=weekStart(),T=plankT(),best=plankBest(),pw=[0,1,2,3,4,5,6].map(i=>ymd(addDays(ws,i))).filter(k=>dayT(k).includes('plank')).length;
- const tickRow=(id,title,sub,xp)=>{const on=t.includes(id);return '<div class="q'+(on?' done':'')+'" role="checkbox" tabindex="0" aria-checked="'+on+'" data-tick="'+id+'"><span class="box">'+(on?'✓':'')+'</span><span><div class="qt">'+esc(title)+'</div><div class="qs">'+esc(sub)+'</div></span><span class="xp">+'+xp+'</span></div>'};
- $('plankbody').innerHTML='<p class="tip">Forearm plank, glutes squeezed, 3 holds. On your run days. Do it on 3 of them this week and next week\'s holds go up 5 seconds.</p><div class="form" style="margin-top:0"><button class="tmrb" type="button" data-tmr="plank">'+TMICON+'Start the plank timer</button></div>'+
-  '<p><b>This week: 3 × '+T+' s</b> · '+pw+' of 3 done'+(T>=120?' · 2 minutes: you\'ve reached the top':'')+'</p>'+
+function renderCore(){if(!$('plankcard'))return;const T=plankT(),best=plankBest(),pn=wkCount(plankGood),bi=balI();
+ $('plankbody').innerHTML='<p class="tip">Forearm plank, glutes squeezed, 3 holds with a minute\'s rest between, on your run days. <b>A good plank day</b> = all 3 holds at this week\'s time. Get <b>'+AB_WEEK.p+' good days</b> in a week (Mon to Sun) and next week\'s holds go up 5 seconds, up to 2 minutes.</p><div class="form" style="margin-top:0"><button class="tmrb" type="button" data-tmr="plank">'+TMICON+'Start the plank timer</button></div>'+
+  '<p><b>This week: 3 × '+T+' s</b> · '+pn+' of '+AB_WEEK.p+' good days'+(T>=120?' · 2 minutes: you\'ve reached the top':'')+'</p>'+
   '<div class="mrow">'+PLANKM.map(m=>'<span class="mchip'+(best>=m?' on':'')+'">'+(best>=m?'✓ ':'')+({45:'45 s',60:'1 min',75:'1 min 15',90:'1 min 30',120:'2 min'})[m]+'</span>').join('')+'</div>';
- const B=balSt(),ladder=(k,name)=>'<div class="balcol"><h4>'+name+'</h4>'+BAL.map((s,i)=>{const done=i<B[k],next=i===B[k],hd=next?balDays(k):[],tdy=hd.includes(td);return '<div class="q sm'+(done?' done':'')+(done||next?'':' locked')+(next?' cur':'')+'" role="checkbox" tabindex="0" aria-checked="'+done+'" data-bal="'+k+':'+i+'"><span class="box">'+(done?'✓':next&&hd.length?hd.length:'')+'</span><span><span class="qt">'+s+'</span>'+(next?'<div class="qs">'+hd.length+' of '+BAL_DAYS+' days'+(tdy?' · today ✓':'')+'</div>':'')+'</span></div>'}).join('')+'</div>';
- $('balbody').innerHTML='<p class="tip">One minute a day. Right foot first, because it\'s the weaker side. Stand near a wall or a chair. Tick today\'s balance in the list at the top. When you hold your next step, tap it here: hold it on <b>3 different days</b> and it ticks off.</p><div class="form" style="margin-top:0"><button class="tmrb" type="button" data-tmr="balance">'+TMICON+'Start the balance timer</button></div>'+
-  '<div class="balgrid">'+ladder('r','Right foot')+ladder('l','Left foot')+'</div>'}
+ $('balbody').innerHTML='<p class="tip">One minute a day, near a wall or a chair. Right foot first, because it\'s the weaker side. <b>A good balance day</b> = you hold your stage on both feet. Get <b>'+AB_WEEK.b+' good days</b> in a week (Mon to Sun) and you move to the next stage on Monday.</p><div class="form" style="margin-top:0"><button class="tmrb" type="button" data-tmr="balance">'+TMICON+'Start the balance timer</button></div>'+
+  BAL.map((x,i)=>'<div class="q sm auto'+(i<bi?' done':i===bi?' cur':' locked')+'"><span class="box">'+(i<bi?'✓':'')+'</span><span><span class="qt">Stage '+(i+1)+': '+x+' each foot</span>'+(i===bi?'<div class="qs">You are here · '+wkCount(balGood)+' of '+AB_WEEK.b+' good days this week</div>':'')+'</span></div>').join('')+(bi>=BAL.length?'<p class="tip"><b>Every stage done.</b> Keep holding 30 s in tree pose each day.</p>':'')}
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-tmr]'))return;
  const tk=e.target.closest('[data-tick]');if(tk){const td=today(),doc={...dayDoc(td)},t=(doc.t||[]).slice(),i=t.indexOf(tk.dataset.tick);if(i>=0)t.splice(i,1);else{t.push(tk.dataset.tick);pop('+'+qXp(tk.dataset.tick)+' XP')}doc.t=t;return save('d-'+td,doc)}
- const bl=e.target.closest('[data-bal]');if(bl){const [k,i]=bl.dataset.bal.split(':'),B=balSt(),n=+i,td=today(),H={...(B.h||{})};let d=(H[k]||[]).slice();
-  if(n===B[k]){if(d.includes(td)){d=d.filter(x=>x!==td);pop('Today taken off')}else{d.push(td);if(d.length>=BAL_DAYS){B[k]=n+1;d=[];pop(B[k]===BAL.length?'Balance ladder done! +10 XP':'Step earned! +10 XP')}else pop('Held today: '+d.length+' of '+BAL_DAYS+' days')}}
-  else if(n===B[k]-1){B[k]=n;d=[]}else return;H[k]=d;B.h=H;return save('c-bal',B)}
  const as=e.target.closest('[data-abst]');if(as){const lv=abLv(),L=LEVELS[lv],n=abSt(),i=+as.dataset.abst,s={...((E['c-ab']&&E['c-ab'].s)||{})};
   if(i===n){s[lv]=n+1;if(i===L.st.length-1){if(lv<LEVELS.length-1){pop('Level passed! +60 XP');return abSave({s,lv:lv+1})}pop('EGG HOPPER! +60 XP')}else pop('+10 XP');return abSave({s})}
   if(i===n-1){s[lv]=n-1;return abSave({s})}}
@@ -907,31 +923,52 @@ setInterval(()=>{renderClock();if(location.hash==='#fast'){renderFast()}},30000)
 function tickRowT(id,title,sub,xp,auto,tmr){const on=dayT(today()).includes(id);return '<div class="q'+(on?' done':'')+(auto?' auto':'')+'" '+(auto?'':'role="checkbox" tabindex="0" aria-checked="'+on+'" data-tick="'+id+'"')+'><span class="box">'+(on?'✓':'')+'</span><span><div class="qt">'+esc(title)+'</div>'+(sub?'<div class="qs">'+esc(sub)+'</div>':'')+'</span>'+(tmr?'<button class="tmrb" type="button" data-tmr="'+tmr+'" aria-label="Timer for '+esc(title)+'">'+TMICON+'Timer</button>':'')+'<span class="xp">'+(xp?'+'+xp:'')+'</span></div>'}
 const todayQ=id=>qList().some(q=>q.id===id&&q.d.includes(dayDate().getDay()));
 const abToday=()=>byPre('a-'+today()).filter(x=>!x.alt||x.alt);
-function renderAbTicks(){if(!$('abticks'))return;const g=dayDate().getDay(),run=isRunDay(g),lv=abLv(),L=LEVELS[lv],n=Math.min(abSt(),L.st.length),ses=byPre('a-'+today()),last=ses[ses.length-1];let h='';
- $('abtodayh').textContent='Today · '+DN[g]+(run?' (run day)':' (rest day for the roller)');
- if(run){h+=tickRowT('warm','Shoulder warm-up, 2 minutes','Arm circles, wall slides, plank taps on knees',10,0,'warm');
-  if(last){const txt=last.alt?'Dead bugs instead (shoulder day)':last.clean?'Done cleanly: '+(last.stt||'all steps done')+(last.passed?' · LEVEL PASSED':last.adv?' · step '+(last.step+1)+' of '+AB_NEED+' ticked':last.early?' · counting starts '+fmtD(parse(abSince(last.lv))):''):'Sets done, not there yet: '+(last.stt||'');
-   h+='<div class="q done"><span class="box">✓</span><span><div class="qt">Roller session</div><div class="qs">'+esc(txt)+'</div></span><button class="ghost sm" id="abundo" type="button">Undo</button></div>'}
-  else h+='<div class="abses"><div class="qt">Roller session: up to 3 slow sets</div><div class="qs">Today\'s step: <b>'+esc(n<L.st.length?L.st[n]:'every step done')+'</b>'+(dayDate()<parse(abSince(lv))?' · counting starts '+fmtD(parse(abSince(lv))):'')+'</div><div class="form"><button class="tmrb" type="button" data-tmr="roller">'+TMICON+'Set timer</button><button class="orng" id="abclean" type="button">Done it cleanly +15</button><button class="ghost" id="abnot" type="button">Did my sets, not there yet +15</button><button class="ghost" id="aalt" type="button">Shoulder sore: did dead bugs +15</button></div></div>';
-  h+=tickRowT('plank','Plank 3 × '+plankT()+' s','Glutes squeezed',qXp('plank'),0,'plank')}
- else h+='<p class="tip">No roller today: your abs recover on rest days. Balance still counts.</p>';
- h+=tickRowT('balance','One-leg balance, right foot first','Right: '+(BAL[balSt().r]||'all done')+' · Left: '+(BAL[balSt().l]||'all done'),qXp('balance'),0,'balance');
- const tk=[...(run?['warm','plank']:[]),'balance'].filter(id=>dayT(today()).includes(id)).length+(run&&last?1:0),tot=run?4:1;
- h+='<p class="note" style="margin:8px 0 0">'+tk+' of '+tot+' done today</p>';$('abticks').innerHTML=h}
-function abSession(kind){const td=today(),lv=abLv(),L=LEVELS[lv],n=Math.min(abSt(),L.st.length),stt=n<L.st.length?L.st[n]:'',S={...((E['c-ab']&&E['c-ab'].s)||{})},ent={lv,step:n,stt,prevLv:lv,prevS:S[lv]||0};
- const C0=E['c-ab']||{};let c={...C0,s:S};
- if(kind==='clean'){ent.clean=1;
-  if(td<abSince(lv)){ent.early=1;pop('+15 XP. Counting starts '+fmtD(parse(abSince(lv))))}
-  else if(n<AB_NEED){S[lv]=n+1;ent.adv=1;
-   if(S[lv]>=AB_NEED&&td>=abPassOn(lv)){ent.passed=1;ent.prevC=C0;const P={...(C0.passed||{}),[lv]:td};
-    c=lv<LEVELS.length-1?abGoTo(lv+1,tomorrow(),{s:S,passed:P,cele:lv}):{...C0,s:S,passed:P,cele:lv};pop(lv<LEVELS.length-1?'LEVEL PASSED! +60 XP':'EGG HOPPER! +60 XP')}
-   else pop(S[lv]>=AB_NEED?'5 of 5! The level passes on '+fmtD(parse(abPassOn(lv))):'Step ticked: '+S[lv]+' of '+AB_NEED+' +10 XP')}
-  else{ent.extra=1;pop('+15 XP. All 5 done; the level passes on '+fmtD(parse(abPassOn(lv))))}}
- else if(kind==='alt')ent.alt=1;else pop('+15 XP. It counts');
- put('c-ab',c);
- put('a-'+td+'-'+Date.now(),ent);addTick(td,'abs');save('d-'+td,E['d-'+td])}
-function abUndo(){const td=today(),ses=byPre('a-'+td),last=ses[ses.length-1];if(!last)return;const S={...((E['c-ab']&&E['c-ab'].s)||{})};
- if(last.prevC)put('c-ab',last.prevC);else if(last.prevLv!=null){S[last.prevLv]=last.prevS;const c={...(E['c-ab']||{}),s:S,lv:last.prevLv};if(last.passed){const P={...(c.passed||{})};delete P[last.prevLv];c.passed=P;delete c.cele}put('c-ab',c)}
+function renderAbTicks(){if(!$('abticks'))return;const td=today(),g=dayDate().getDay(),run=isRunDay(g),lv=abLv(),L=LEVELS[lv],ses=byPre('a-'+td),last=ses[ses.length-1];let h='';
+ $('abtodayh').textContent='Today\'s Abs · '+DN[g]+(run?' (run day)':' (rest day)');
+ if(run){h+=tickRowT('warm','Shoulder warm-up, 2 minutes','Do it first: arm circles, wall slides, plank taps on knees',10,0,'warm');
+  if(last){const txt=last.alt?'Dead bugs instead (shoulder day). Doesn\'t count today':last.clean?'Done cleanly'+(dayT(td).includes('warm')?'':'. Tick the warm-up too so today counts'):'Sets done, not clean yet. Doesn\'t count today';
+   h+='<div class="q auto'+(last.clean?' done':' nogood')+'"><span class="box">'+(last.clean?'✓':'✗')+'</span><span><div class="qt">Roller: '+esc(last.stt||L.r)+'</div><div class="qs">'+esc(txt)+'</div></span><button class="ghost sm" id="abundo" type="button">Undo</button></div>'}
+  else h+='<div class="abses"><div class="qt">Roller: '+esc(L.r)+'</div><div class="qs">Level '+(lv+1)+': '+esc(L.n)+'. Only clean sets count: flat back, slow, no shoulder pain.</div><div class="form"><button class="tmrb" type="button" data-tmr="roller">'+TMICON+'Set timer</button><button class="orng" id="abclean" type="button">Done it cleanly +15</button><button class="ghost" id="abnot" type="button">Did my sets, not clean yet +15</button><button class="ghost" id="aalt" type="button">Shoulder sore: did dead bugs +15</button></div></div>';
+  h+=tickRowT('plank','Plank 3 × '+plankT()+' s','All 3 holds, glutes squeezed',qXp('plank'),0,'plank')}
+ else h+='<p class="tip">No roller or plank today: your abs recover on rest days. Balance still counts.</p>';
+ h+=tickRowT('balance','One-leg balance: '+balStage()+' each foot','Right foot first. Tick it when both feet have held it',qXp('balance'),0,'balance');
+ $('abticks').innerHTML=h;
+ const need=dayNeeds(td),done=need.filter(x=>x[2](td)),left=need.filter(x=>!x[2](td)),ok=!left.length;
+ $('abverdict').innerHTML='<div class="abv '+(ok?'done':'todo')+'"><div class="abring" style="--p:'+Math.round(done.length/need.length*100)+'%"><i>'+(ok?'✓':done.length+'/'+need.length)+'</i></div><div><div class="lab">'+fmtD(dayDate())+(run?'':' · rest day')+'</div><div class="abvbig">'+(ok?'Today counts':left.length+' more to make today count')+'</div><div class="note">'+(ok?'Everything done. Nice work.':'Still to do: '+left.map(x=>x[1]).join(', '))+'</div></div></div>'}
+let abSel=null;
+/* One line per day: what was done, and whether it counted. */
+function abDayHtml(k){const run=runK(k),t=dayT(k),ses=byPre('a-'+k),last=ses[ses.length-1],y=(on,txt)=>'<span class="'+(on?'aby':'abn')+'">'+txt+(on?' ✓':' ✗')+'</span>',bits=[];
+ if(run){bits.push(y(t.includes('warm'),'Warm-up'));
+  bits.push(last?(last.alt?'<span class="abn">Dead bugs (shoulder)</span>':last.clean?y(1,'Roller '+(last.stt||'')+' clean'):'<span class="abn">Roller, not clean</span>'):y(0,'Roller'));
+  bits.push(y(t.includes('plank'),'Plank 3 × '+plankT(parse(k))+' s'))}
+ bits.push(y(t.includes('balance'),'Balance'));
+ const c=dayCounts(k),isT=k===today();
+ return '<div class="abday"><span class="abwhen">'+fmtD(parse(k))+'</span><span>'+bits.join(' · ')+' <span class="tag '+(c?'ok':isT?'':'no')+'">'+(c?'Counted':isT?'Not yet':'Didn\'t count')+'</span></span></div>'}
+function renderAbWeek(){if(!$('abweek'))return;const td=today(),ds=wkDays(),lv=abLv(),CA=E['c-ab']||{},H=(CA.hist||[])[(CA.hist||[]).length-1],bi=balI(),T=plankT();
+ if(abSel&&!ds.includes(abSel))abSel=null;
+ $('abwkr').textContent=fmtD(parse(ds[0])).replace(/^\w+ /,'')+' – '+fmtD(parse(ds[6])).replace(/^\w+ /,'');
+ $('abweek').innerHTML='<div class="wkstrip">'+ds.map(k=>{const pre=k<AB_START,fut=k>td,isT=k===td,c=!pre&&!fut&&dayCounts(k),cl=pre?'pre':fut?'fut':c?'ok':isT?'now':'miss';
+  return '<button type="button" class="wkd '+cl+(abSel===k?' sel':'')+'" data-abday="'+k+'"'+(pre||fut?' disabled':'')+' aria-label="'+fmtD(parse(k))+(c?': counted':'')+'">'+DN[parse(k).getDay()]+'<b>'+(pre?'–':fut?'·':c?'✓':isT?'…':'✗')+'</b></button>'}).join('')+'</div>'+
+  (abSel?abDayHtml(abSel):'<p class="note" style="margin:8px 0 0">✓ the day counted · ✗ something was missed · tap a day to see what you did</p>');
+ /* tracks */
+ const leftDays=(f,runOnly)=>ds.filter(k=>k>=td&&k>=AB_START&&(!runOnly||runK(k))&&!(k===td&&f(k))).length;
+ const track=(lab,title,n,need,left,next,stay,last)=>{const msg=n>=need?'<b>Done for this week! '+next+'.</b>':need-n<=left?'<b>'+(need-n)+' more by Sunday → '+next+'.</b>':'Not enough days left this week, so '+stay+' Keep the habit going.';
+  return '<div class="trk"><div class="trkh"><div><div class="lab">'+lab+'</div><h3>'+title+'</h3></div><span class="trkn">'+n+'/'+need+'</span></div><div class="tdots">'+Array.from({length:Math.max(need,n)},(_,i)=>'<span class="'+(i<n?'f':'')+'"></span>').join('')+'</div><p class="note" style="margin:0">'+msg+(last?' <span class="trklast">'+last+'</span>':'')+'</p></div>'};
+ const rn=wkCount(rollerGood),pn=wkCount(plankGood),bn=wkCount(balGood),top=lv>=LEVELS.length-1;
+ $('abtracks').innerHTML=
+  track('Ab roller · Level '+(lv+1)+' of '+LEVELS.length,esc(LEVELS[lv].n)+' · '+esc(LEVELS[lv].r),rn,AB_WEEK.r,leftDays(rollerGood,1),top?'egg hop done':'Level '+(lv+2)+' on Monday','you stay on Level '+(lv+1)+' and go again next week.',H?'Last week: '+H.r+' of '+AB_WEEK.r+(H.up?', moved up':'')+'.':'')+
+  track('Plank','3 × '+T+' s',pn,AB_WEEK.p,leftDays(plankGood,1),T>=120?'you\'re at the top time':'3 × '+Math.min(120,T+5)+' s next week','the time stays the same next week.',H?'Last week: '+H.p+' of '+AB_WEEK.p+'.':'')+
+  track('One-leg balance · stage '+Math.min(bi+1,BAL.length)+' of '+BAL.length,(bi<BAL.length?BAL[bi]:'All stages done')+' each foot',bn,AB_WEEK.b,leftDays(balGood,0),bi+1<BAL.length?'stage '+(bi+2)+' ('+BAL[bi+1]+') on Monday':'ladder complete','you stay on this stage next week.',H?'Last week: '+H.b+' of '+AB_WEEK.b+'.':'');
+ /* what I did: today back 6 days, from the start date */
+ const back=[0,1,2,3,4,5,6].map(i=>ymd(addDays(dayDate(),-i))).filter(k=>k>=AB_START);
+ $('ablog').innerHTML=back.map(abDayHtml).join('')+(back.length<3?'<p class="note">Each day you train shows up here.</p>':'')}
+function abSession(kind){const td=today(),lv=abLv(),ent={lv,stt:LEVELS[lv].r};
+ if(kind==='clean')ent.clean=1;else if(kind==='alt')ent.alt=1;
+ put('a-'+td+'-'+Date.now(),ent);addTick(td,'abs');save('d-'+td,E['d-'+td]);
+ if(kind==='clean')pop(dayT(td).includes('warm')?'Good roller day: '+wkCount(rollerGood)+' of '+AB_WEEK.r+' this week':'Clean! Tick the warm-up too so today counts');
+ else if(kind==='not')pop('+15 XP. Logged, but only clean sets count towards the level')}
+function abUndo(){const td=today(),ses=byPre('a-'+td),last=ses[ses.length-1];if(!last)return;
+ if(last.prevC)put('c-ab',last.prevC);
  put(last.key,null);if(ses.length===1){const doc={...dayDoc(td)};doc.t=(doc.t||[]).filter(x=>x!=='abs');put('d-'+td,doc)}keepLocal();render()}
 function renderFastTicks(){if(!$('fticks'))return;const g=dayDate().getDay(),T=dayT(today()),fs=E['c-fast']&&E['c-fast'].start;let h='';
  $('ftodayh').textContent='Today · '+DN[g]+(g===2?' (fast starts tonight)':g===3?' (fast day)':'');
@@ -944,6 +981,7 @@ function renderFastTicks(){if(!$('fticks'))return;const g=dayDate().getDay(),T=d
  const cr=cravesOn(today());h+='<div class="q'+(cr?' done':'')+' auto"><span class="box">'+(cr?'✓':'')+'</span><span><div class="qt">Beat a craving'+(cr>1?' ×'+cr:'')+'</div><div class="qs">Bonus. Use the timer below when you fancy something</div></span><span class="xp">+5</span></div>';
  $('fticks').innerHTML=h}
 document.addEventListener('click',e=>{const id=e.target.id;
+ const wd=e.target.closest('[data-abday]');if(wd){abSel=abSel===wd.dataset.abday?null:wd.dataset.abday;renderAbWeek();return}
  if(id==='abclean')abSession('clean');
  if(id==='abnot')abSession('not');
  if(id==='abundo')abUndo();
@@ -972,9 +1010,9 @@ const TM={open:false,p:null,i:0,st:'idle',end:0,left:0,t0:0,iv:null,rec:null,mic
 function tmProg(id){const ph=[];let t='',done=null,msg='';
  const bk=BK.find(b=>b[0]===id),bkPh=(b,tag)=>{const reps=b[8],out=[];for(let k=0;k<reps;k++)b[7].forEach(([s,l,n,r])=>{if(r&&k===reps-1&&reps>1)return;out.push({s,l:reps>1&&!r?l+' '+(k+1)+' of '+reps:l,v:reps>1&&!r?l+' '+(k+1):l,n:n||(tag||''),r:!!r})});return out};
  if(id==='plank'){const T=plankT();t='Plank 3 × '+T+' s';for(let k=0;k<3;k++){ph.push({s:T,l:'Hold '+(k+1)+' of 3',n:'Forearms down, body in a straight line, glutes squeezed. Breathe.'});if(k<2)ph.push({s:60,l:'Rest',n:'Shake out your arms and breathe.',r:1})}done=['plank'];msg='Plank ticked for today.'}
- else if(id==='balance'){const B=balSt();t='One-leg balance';ph.push({s:balSec(B.r),l:'Right foot',n:'Stand on your right foot, near a wall or chair. '+(BAL[B.r]?'Your step: '+BAL[B.r]+'.':'')},{s:5,l:'Swap feet',n:'Next: left foot',r:1},{s:balSec(B.l),l:'Left foot',n:'Now stand on your left foot. '+(BAL[B.l]?'Your step: '+BAL[B.l]+'.':'')});done=['balance'];msg='Balance ticked for today. Held your step? Tap it on the ladder.'}
+ else if(id==='balance'){const bs=balI(),sec=balSec(bs),st=BAL[bs]||'30 s in tree pose';t='One-leg balance';ph.push({s:sec,l:'Right foot',n:'Stand on your right foot, near a wall or chair. Your stage: '+st+'.'},{s:5,l:'Swap feet',n:'Next: left foot',r:1},{s:sec,l:'Left foot',n:'Now stand on your left foot. Your stage: '+st+'.'});done=['balance'];msg='Balance ticked for today.'}
  else if(id==='warm'){t='Shoulder warm-up';ph.push({s:40,l:'Arm circles',n:'Arms straight out to the sides. Small circles forwards, getting bigger, then backwards.'},{s:40,l:'Wall slides',n:'Face a wall with your forearms on it. Slowly slide your arms up the wall and back down.'},{s:40,l:'Plank taps on knees',n:'On your hands and knees in a short plank. Tap your left shoulder with your right hand, then swap. Keep your hips still.'});done=['warm'];msg='Warm-up ticked. Now the roller.'}
- else if(id==='roller'){const L=LEVELS[abLv()],n=Math.min(abSt(),L.st.length);t='Ab roller: 3 slow sets';for(let k=0;k<3;k++){ph.push({s:0,l:'Set '+(k+1)+' of 3',n:'Today\'s step: '+(L.st[n]||'your usual sets')+'. Say "done" or tap Done when you finish the set.'});if(k<2)ph.push({s:90,l:'Rest',n:'Let your shoulders settle.',r:1})}msg='Now log it: Done it cleanly, or Did my sets, not there yet.'}
+ else if(id==='roller'){const L=LEVELS[abLv()],rps=(L.r.match(/×\s*(\d+)/)||[])[1];t='Ab roller: 3 slow sets';for(let k=0;k<3;k++){ph.push({s:0,l:'Set '+(k+1)+' of 3',n:(rps?rps+' clean reps':'Today\'s target: '+L.r)+'. Say "done" or tap Done when you finish the set.'});if(k<2)ph.push({s:90,l:'Rest',n:'Let your shoulders settle.',r:1})}msg='Now log it: Done it cleanly, or Did my sets, not clean yet.'}
  else if(bk){t=bk[1];ph.push(...bkPh(bk,bk[1]));done=[bk[0]];msg=bk[1]+' ticked for today.'}
  else if(id==='bkall'){t='Back care: all four';BK.forEach((b,j)=>{if(j)ph.push({s:8,l:'Next: '+b[1],n:b[3][0],r:1});ph.push(...bkPh(b,b[1]))});done=BK.map(b=>b[0]);msg='All four done. Posture reset ticked.'}
  else if(id==='free'){const c=rd(TMK)||{h:30,r:15,n:3};t='Timer: '+c.n+' × '+c.h+' s';for(let k=0;k<c.n;k++){ph.push({s:c.h,l:c.n>1?'Round '+(k+1)+' of '+c.n:'Go',v:c.n>1?'Round '+(k+1):'Go'});if(k<c.n-1&&c.r)ph.push({s:c.r,l:'Rest',r:1})}}
@@ -985,21 +1023,40 @@ function tmSay(t){try{if(!('speechSynthesis' in window))return;speechSynthesis.c
 function tmBuzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 async function tmWake(){try{if('wakeLock' in navigator&&!TM.wl){TM.wl=await navigator.wakeLock.request('screen');TM.wl.addEventListener('release',()=>{TM.wl=null})}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(TM.open&&document.visibilityState==='visible'){tmWake();if(TM.micWant&&!TM.rec)tmMic()}});
-function tmMic(){if(!SR||!TM.micWant||TM.rec||!TM.open)return;try{const rec=new SR();rec.lang='en-GB';rec.continuous=true;rec.interimResults=true;TM.said={};
-  rec.onresult=e=>{for(let j=e.resultIndex;j<e.results.length;j++){if(TM.said[j])continue;if(tmHeard(e.results[j][0].transcript.toLowerCase()))TM.said[j]=1}};
-  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){TM.micOk=false;TM.micWant=false;tmMicDraw()}};
-  rec.onend=()=>{TM.rec=null;if(TM.open&&TM.micWant&&TM.micOk!==false&&TM.restarts++<200)setTimeout(tmMic,250)};
-  rec.start();TM.rec=rec;TM.micOk=true}catch(e){TM.micOk=false}tmMicDraw()}
-function tmMicOff(){const r=TM.rec;TM.rec=null;if(r){r.onend=null;try{r.abort()}catch(e){}}}
+/* Voice. Android Chrome is unreliable with continuous listening, so listen in short rounds and restart.
+   The panel shows what the phone hears, so it's clear whether the mic is working. */
+const TMERR={'not-allowed':'The microphone is blocked for this app. In Chrome, tap the padlock (or ⋮ → Settings → Site settings → Microphone) and allow it, then tap Voice on.',
+ 'service-not-allowed':'This phone\'s speech service is switched off or missing. On Android, check the Google app is installed and up to date, then tap Voice on.',
+ 'audio-capture':'No microphone found, or another app is using it. Close other apps using the mic, then tap Voice on.',
+ 'network':'Voice needs an internet connection on this phone (Android sends speech to Google). Tap the buttons for now.',
+ 'language-not-supported':'Voice doesn\'t support English on this phone. Tap the buttons instead.',
+ 'flaky':'Voice keeps stopping on this phone. Tap the buttons instead, or tap Voice on to try again.'};
+function tmMic(){if(!SR||!TM.micWant||TM.rec||!TM.open)return;let rec;
+ try{rec=new SR();rec.lang=TM.lang||'en-GB';rec.continuous=false;rec.interimResults=true;rec.maxAlternatives=3}catch(e){TM.micOk=false;TM.mErr='service-not-allowed';return tmMicDraw()}
+ const said={};TM.mT0=Date.now();
+ rec.onstart=()=>{TM.mState='on';TM.micOk=true;tmMicDraw()};
+ rec.onresult=e=>{for(let j=e.resultIndex;j<e.results.length;j++){if(said[j])continue;const R=e.results[j],alts=[...R].map(a=>(a.transcript||'').toLowerCase().trim()).filter(Boolean);
+   if(alts.length){TM.heard=alts[0];TM.fails=0;tmMicHeard()}
+   if(alts.some(a=>tmHeard(a))){said[j]=1;TM.heardOk=Date.now();tmMicHeard()}}};
+ rec.onerror=e=>{const c=e.error;if(c==='no-speech'||c==='aborted')return;
+  if(c==='language-not-supported'&&TM.lang!=='en-US'){TM.lang='en-US';return}
+  TM.mErr=c;if(TMERR[c]){TM.micOk=false;TM.micWant=false}tmMicDraw()};
+ rec.onend=()=>{TM.rec=null;if(!TM.open||!TM.micWant||TM.micOk===false){TM.mState='off';return tmMicDraw()}
+  TM.fails=Date.now()-TM.mT0<1200?(TM.fails||0)+1:0;
+  if(TM.fails>=6){TM.micOk=false;TM.micWant=false;TM.mErr='flaky';return tmMicDraw()}
+  setTimeout(tmMic,TM.fails?600:150)};
+ try{rec.start();TM.rec=rec;if(TM.mState!=='on')TM.mState='starting'}catch(e){TM.mState='off'}tmMicDraw()}
+function tmMicOff(){const r=TM.rec;TM.rec=null;TM.mState='off';if(r){r.onend=null;try{r.abort()}catch(e){}}}
+function tmMicHeard(){const h=$('tmheard');if(h)h.innerHTML='Heard: <b>“'+esc(TM.heard||'')+'”</b>'+(TM.heardOk&&Date.now()-TM.heardOk<1500?' ✓':'')}
 /* Words the timer listens for. It never says these itself, so it can't hear its own voice. */
-function tmHeard(w){if(/\b(go|start|begin|resume|ready)\b/.test(w)){if(TM.st==='idle'||TM.st==='setup'){tmStart();return 1}if(TM.st==='pause'){tmResume();return 1}}
- if(/\b(pause|stop|wait)\b/.test(w)&&TM.st==='run'){tmPause();return 1}
- if(/\b(done|next|finished)\b/.test(w)&&TM.st==='run'&&TM.p.ph[TM.i].s===0){tmNext();return 1}return 0}
+function tmHeard(w){if(/\b(go|start|started|starting|begin|resume|ready|let'?s go|lets go)\b/.test(w)){if(TM.st==='idle'||TM.st==='setup'){tmStart();return 1}if(TM.st==='pause'){tmResume();return 1}}
+ if(/\b(pause|stop|wait|hold on)\b/.test(w)&&TM.st==='run'){tmPause();return 1}
+ if(/\b(done|next|finished|finish|that's it)\b/.test(w)&&TM.st==='run'&&TM.p.ph[TM.i].s===0){tmNext();return 1}return 0}
 const tmFmt=s=>{s=Math.max(0,Math.ceil(s));return s>=60?Math.floor(s/60)+':'+pad(s%60):String(s)},tmUp=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+pad(s%60)};
 function tmOpen(id){const p=tmProg(id);if(!p)return;TM.p=p;TM.i=0;TM.st=id==='free'?'setup':'idle';TM.open=true;TM.restarts=0;
  try{if(!TM.ac){const A=window.AudioContext||window.webkitAudioContext;if(A)TM.ac=new A()}TM.ac&&TM.ac.resume()}catch(e){}tmSay('');
  $('tmr').classList.remove('hide');document.body.style.overflow='hidden';tmDraw();tmWake();tmMic();clearInterval(TM.iv);TM.iv=setInterval(tmTick,100);setTimeout(()=>{const b=$('tmclose');b&&b.focus()},50)}
-function tmClose(){TM.open=false;TM.st='idle';clearInterval(TM.iv);tmMicOff();tmSay('');try{TM.wl&&TM.wl.release()}catch(e){}TM.wl=null;$('tmr').classList.add('hide');$('tmr').innerHTML='';document.body.style.overflow=''}
+function tmClose(){TM.open=false;TM.heard='';TM.st='idle';clearInterval(TM.iv);tmMicOff();tmSay('');try{TM.wl&&TM.wl.release()}catch(e){}TM.wl=null;$('tmr').classList.add('hide');$('tmr').innerHTML='';document.body.style.overflow=''}
 function tmStart(){if(TM.st==='setup'){tmSaveSetup();TM.p=tmProg('free')}TM.i=0;TM.st='run';tmPhase()}
 function tmPhase(){const ph=TM.p.ph[TM.i];TM.end=Date.now()+ph.s*1000;TM.t0=Date.now();TM.lastSec=-1;
  if(ph.r){tmBeep(520,.25);if(ph.s>3||ph.ready)tmSay(ph.ready?'Get ready':ph.l)}else{tmBeep(880,.3);tmBuzz(200);tmSay(ph.v||ph.l)}tmDraw()}
@@ -1014,8 +1071,12 @@ function tmTick(){if(!TM.open||TM.st!=='run')return;const ph=TM.p.ph[TM.i],el=$(
  if(sec!==TM.lastSec){TM.lastSec=sec;if(sec<=3&&ph.s>=4&&!ph.ready)tmBeep(660,.08,.25);if(ph.ready)tmBeep(660,.08,.25);if(el)el.textContent=tmFmt(left);
   const m=$('tmbar');if(m){const tot=TM.p.ph.reduce((a,x)=>a+(x.s||30),0),dn=TM.p.ph.slice(0,TM.i).reduce((a,x)=>a+(x.s||30),0)+(ph.s-left);m.style.width=Math.min(100,dn/tot*100)+'%'}}}
 function tmMicDraw(){const m=$('tmmic');if(!m)return;
- if(!SR||TM.micOk===false){m.className='tmmic';m.innerHTML=SR?'Voice is blocked on this phone, so tap the buttons instead. To use voice, allow the microphone for this app in your phone settings.':'Voice isn\'t available on this phone, so tap the buttons instead. The pings and spoken cues still work.';return}
- m.className='tmmic'+(TM.micWant?' on':'');m.innerHTML=TM.micWant?'<span>🎤 <b>Listening.</b> Say <b>"go"</b> to start, <b>"pause"</b> to pause'+(TM.p&&TM.p.ph.some(x=>x.s===0)?', <b>"done"</b> after each set':'')+'.</span><button class="ghost sm" type="button" id="tmmicoff">Voice off</button>':'<span>Voice is off.</span><button class="ghost sm" type="button" id="tmmicon">Voice on</button>'}
+ if(!SR){m.className='tmmic';m.innerHTML='Voice isn\'t available in this browser, so tap the buttons instead. On Android use Chrome; on iPhone use Safari. The pings and spoken cues still work.';return}
+ if(TM.micOk===false){m.className='tmmic err';m.innerHTML='<span>'+esc(TMERR[TM.mErr]||'Voice stopped working ('+esc(TM.mErr||'unknown')+'). Tap the buttons instead.')+'</span><button class="ghost sm" type="button" id="tmmicon">Voice on</button>';return}
+ if(!TM.micWant){m.className='tmmic';m.innerHTML='<span>Voice is off.</span><button class="ghost sm" type="button" id="tmmicon">Voice on</button>';return}
+ const on=TM.mState==='on';
+ m.className='tmmic'+(on?' on':'');m.innerHTML='<span>'+(on?'🎤 <b>Listening.</b> Say <b>"start"</b> or <b>"go"</b>, <b>"pause"</b> to pause'+(TM.p&&TM.p.ph.some(x=>x.s===0)?', <b>"done"</b> after each set':'')+'.':'🎤 Starting the microphone… If your phone asks, tap <b>Allow</b>.')+'</span><button class="ghost sm" type="button" id="tmmicoff">Voice off</button><span class="tmheard" id="tmheard">'+(TM.heard?'':'Nothing heard yet')+'</span>';
+ if(TM.heard)tmMicHeard()}
 function tmSaveSetup(){const v=id=>Math.max(0,Math.min(3600,Math.round(+($(id)&&$(id).value)||0)));const c={h:Math.max(1,v('tmh')),r:v('tmrs'),n:Math.max(1,Math.min(50,v('tmn')))};wr(TMK,c)}
 function tmDraw(){const P=TM.p,el=$('tmr');if(!P||!el)return;const st=TM.st,ph=P.ph[TM.i],nx=P.ph[TM.i+1];
  let main='';
@@ -1034,7 +1095,7 @@ document.addEventListener('click',e=>{const o=e.target.closest('[data-tmr]');if(
  if(!TM.open||!e.target.closest('#tmr'))return;const b=e.target.closest('button');if(!b)return;const id=b.id;
  if(id==='tmclose'||id==='tmclose2')tmClose();else if(id==='tmgo')tmStart();else if(id==='tmpause')tmPause();else if(id==='tmresume')tmResume();else if(id==='tmskip')tmNext();else if(id==='tmnext')tmNext();
  else if(id==='tmrestart'){TM.i=0;TM.st='run';tmPhase()}else if(id==='tmagain'){TM.p=tmProg(TM.p.id);TM.i=0;TM.st=TM.p.id==='free'?'setup':'idle';tmDraw()}
- else if(id==='tmmicoff'){TM.micWant=false;tmMicOff();tmMicDraw()}else if(id==='tmmicon'){TM.micWant=true;TM.micOk=null;tmMic()}
+ else if(id==='tmmicoff'){TM.micWant=false;tmMicOff();tmMicDraw()}else if(id==='tmmicon'){TM.micWant=true;TM.micOk=null;TM.mErr=null;TM.fails=0;TM.heard='';tmMic()}
  else if(b.dataset.tmpre){const [h,r,n]=b.dataset.tmpre.split(',');$('tmh').value=h;$('tmrs').value=r;$('tmn').value=n}});
 document.addEventListener('keydown',e=>{if(TM.open&&e.key==='Escape')tmClose()});
 }
