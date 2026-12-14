@@ -1,8 +1,18 @@
 // App version and changelog. When you release an update:
 //  1. add a new entry at the top of CHANGELOG and change APP_VERSION to match,
 //  2. put the same number in version.json, in sw.js (VERSION) and after each ?v= in index.html.
-window.APP_VERSION = '1.3.2';
+window.APP_VERSION = '1.3.3';
 window.CHANGELOG = [
+ ['1.3.3', '14 Dec 2026', [
+  'Timer for plank, balance, the shoulder warm-up, back care and ab roller sets, plus a free timer at the top of the app',
+  'Start the timer by saying "go" or by tapping. It pings and speaks at every change and keeps the screen on',
+  'Abs: you earn a level with 5 clean sessions and at least a week on it. Each clean session (one a day) ticks one step',
+  'Abs: you\'re back to the start of Level 2, counting from 15 Dec',
+  'Abs: Move up or back a level is now in Settings under Fix my Abs level',
+  'Balance: hold a step on 3 different days to tick it',
+  'Back care: every exercise has How to do it, with steps and a picture',
+  'Food: Tap to log folds away'
+ ]],
  ['1.3.2', '9 Dec 2026', [
   'Abs: a Today list at the top: shoulder warm-up, roller session, plank and balance',
   'Abs: tap Done it cleanly after a session to tick the step; two clean sessions on the last step pass the level',
