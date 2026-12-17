@@ -316,13 +316,34 @@ nav a.on{color:var(--bt)}
 .tag.no{background:color-mix(in srgb,#c0392b 14%,var(--bg));color:light-dark(#b42318,#ff8a80)}
 .q.nogood .box{border-color:var(--mut);color:var(--mut)}
 .abtuck{margin:0 2px}
+.hver{font:500 12px Barlow,system-ui,sans-serif;opacity:.6;letter-spacing:0;vertical-align:middle}
+.abfocus{margin:6px 0 10px;padding:8px 12px;border-left:4px solid var(--or);background:var(--soft);font-size:15px}
+.abfocus b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+#abtoday .abv{margin-bottom:8px}
+.abguide{display:flex;flex-direction:column;gap:4px;margin:4px 0 8px}
+.abguide button{width:100%;min-height:52px;font-size:17px}
+.wkrow{display:grid;grid-template-columns:48px minmax(0,1fr) 26px;gap:8px;align-items:start;padding:9px 4px;border-top:1px solid var(--line);font-size:14.5px}
+.wkrow:first-child{border-top:0}
+.wkrow.now{background:var(--soft);border-radius:10px;border-top-color:transparent}
+.wkrow.now+.wkrow{border-top-color:transparent}
+.wkrow .wkdn{font-weight:700}
+.wkrow .wkst{font-weight:800;font-size:18px;line-height:1;text-align:center}
+.wkrow .wkst.ok{color:light-dark(#1f7a44,#6fd39b)}.wkrow .wkst.no{color:light-dark(#b42318,#ff8a80)}
+.wkrow.fut .wkjobs{color:var(--mut)}
+.wkpt{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.ptrow{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px 62px 34px;gap:6px;align-items:end;margin-top:6px}
+.ptrow input{width:100%;min-width:0}
+.ptrow label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:2px;min-width:0}
+.ptrow .x{min-height:40px;padding:0;align-self:end}
+.ptlist{margin:6px 0 0;padding-left:18px;font-size:15px}
+@media (max-width:360px){.ptrow{grid-template-columns:minmax(0,1fr) 44px 44px 54px 30px;gap:4px}}
 </style>
 </head>
 <body>
 <header>
  <div class="wrap row">
   <div>
-   <h1>Twelve Stone Summit</h1>
+   <h1>Twelve Stone Summit <span class="hver" id="hver"></span></h1>
    <div class="hsub" id="hsub">Loading your day…</div>
   </div>
   <div style="display:flex;gap:10px;align-items:flex-end">
@@ -604,11 +625,9 @@ nav a.on{color:var(--bt)}
   <div class="grid two">
    <div class="stackgap">
     <div id="abcele"></div>
-    <div id="abverdict"></div>
-    <div class="card" id="abtoday"><h2 id="abtodayh">Today's Abs</h2><div id="abticks"></div></div>
+    <div class="card" id="abtrackcard"><h2>My levels</h2><p class="note" style="margin-top:0">Good days this week (Mon to Sun). Hit the number by Sunday and you move up on Monday.</p><div id="abtracks"></div></div>
+    <div class="card" id="abtoday"><div class="abwh"><h2 id="abtodayh">Today</h2><span id="abtodaytag"></span></div><p class="abfocus" id="abfocus"></p><div id="abverdict"></div><div id="abguide"></div><div id="abticks"></div><div id="abpt"></div></div>
     <div class="card" id="abweekcard"><div class="abwh"><h2>This week</h2><span class="note" id="abwkr"></span></div><div id="abweek"></div></div>
-    <div class="card" id="abtrackcard"><h2>Moving up</h2><p class="note" style="margin-top:0">Good days this week (Mon to Sun). Hit the number by Sunday and you move up on Monday.</p><div id="abtracks"></div></div>
-    <div class="card" id="ablogcard"><h2>What I did</h2><div id="ablog"></div></div>
    </div>
    <div class="stackgap">
     <p class="note abtuck">Tucked away: tap a heading to open it.</p>
@@ -763,9 +782,9 @@ window.forceUpdate=async function(){try{if(navigator.serviceWorker){const r=awai
 window.showBanner=function(h){var b=document.getElementById('banner');if(b){b.innerHTML=h;b.classList.remove('hide')}};
 window.addEventListener('error',function(e){showBanner('Something went wrong: '+String(e.message||'unknown error').replace(/[<&]/g,'')+(e.filename?' ('+e.filename.split('/').pop().split('?')[0]+', line '+e.lineno+')':'')+'. <button type="button" onclick="forceUpdate()">Reload the app</button>')});
 </script>
-<script src="version.js?v=1.3.4"></script>
-<script src="menus.js?v=1.3.4"></script>
-<script src="recipes.js?v=1.3.4"></script>
-<script src="app.js?v=1.3.4"></script>
+<script src="version.js?v=1.4.0"></script>
+<script src="menus.js?v=1.4.0"></script>
+<script src="recipes.js?v=1.4.0"></script>
+<script src="app.js?v=1.4.0"></script>
 </body>
 </html>

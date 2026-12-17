@@ -1,8 +1,18 @@
 // App version and changelog. When you release an update:
 //  1. add a new entry at the top of CHANGELOG and change APP_VERSION to match,
 //  2. put the same number in version.json, in sw.js (VERSION) and after each ?v= in index.html.
-window.APP_VERSION = '1.3.4';
+window.APP_VERSION = '1.4.0';
 window.CHANGELOG = [
+ ['1.4.0', '17 Dec 2026', [
+  'The version number shows small at the top, next to the app name',
+  'Abs: a new order. My levels first, then Today, then This week',
+  'Abs: Today says what kind of day it is (run day, yoga day or PT day) and gives a form tip for your roller level',
+  'Abs: Start today\'s session walks you through warm-up, roller, plank and balance one after another, ticking each part as you finish',
+  'Abs: between roller sets there\'s no rest countdown. Tap Ready (or say "ready") when you\'re ready for the next set',
+  'Abs: This week lists every day by name with its jobs, and a tick or cross for the days gone by',
+  'Abs: log your PT session on Thursdays: exercises, sets, reps and weight. Thursday counts when balance and the PT log are both done',
+  'Abs: What I did is now part of This week'
+ ]],
  ['1.3.4', '14 Dec 2026', [
   'Abs: a new layout. The top says whether today counts yet and what\'s left to do',
   'Abs: a day counts when everything due is done: warm-up, clean roller sets, plank and balance on run days; balance on rest days',
